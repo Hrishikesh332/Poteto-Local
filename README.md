@@ -212,6 +212,18 @@ Keep that port on a private network and protect it with an API key: Lemonade its
 - **AMD Ryzen AI 9 HX PRO 370 with Lemonade 2026.49.0, reached over Tailscale:** speech to text, speech out, embeddings and the router answer correctly with the `amd-gpu` profile. `Gemma-4-26B-A4B-it-GGUF` (16.9 GB) does not fit in the 15 GB the iGPU can use on a 32 GB machine, so that machine uses `Qwen3.5-9B-GGUF` for planning and vision.
 - **Not yet run:** Windows desktop actions and the NPU (`-FLM`) models. The whole workspace compiles for Windows with no errors or warnings.
 
+### Models used on the AMD machine
+
+AMD Ryzen AI 9 HX PRO 370, Lemonade 2026.49.0, `amd-gpu` profile:
+
+| Model | Job | Runs on |
+|---|---|---|
+| `Whisper-Large-v3-Turbo` | Speech to text | iGPU (whisper.cpp) |
+| `Qwen3-Embedding-0.6B-GGUF` | Command matching (embeddings) | iGPU (llama.cpp) |
+| `Laya-GGUF` | Router | iGPU (llama.cpp) |
+| `Qwen3.5-9B-GGUF` | Planning, vision, baby cam | iGPU (llama.cpp) |
+| `kokoro-v1` | Speech out | CPU |
+
 The diagrams are illustrations drawn by [`make_figures.py`](handsfree/docs/media/src/make_figures.py); the GIFs of the button, drawing pad, home and baby cam are screen recordings of the real app, shown in grayscale.
 
 ## License
