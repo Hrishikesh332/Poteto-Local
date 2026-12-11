@@ -18,7 +18,6 @@ You start it with `handsfree`, then type or say a command into the small button 
 | **Drawing pad** | Draws a step-by-step diagram and narrates it. You can also sketch and ask it to explain your drawing. |
 | **Smart home and robots** | Lights, appliances, blinds, a vacuum and home robots, in a MuJoCo simulation. |
 | **Baby cam** | The vision model watches a nursery feed, and fixed rules flag climbing, falling or a covered face. The video never leaves the house. |
-| **Expense form** | Reads a receipt, fills the form field by field, saves it and logs it to CSV. Every step is checked and replayable. |
 | **GAIA and MCP** | The desktop actions are an MCP server, and a GAIA custom agent is included. |
 
 <table>
@@ -107,4 +106,4 @@ cargo build --release
 
 ## Status
 
-Tested on macOS (Apple Silicon): the kernel (unit and property tests), the expense demo end to end with Chrome, MCP, the overlay, the drawing pad and the home simulation. The whole workspace compiles for Windows with no errors or warnings. It has **not yet run on Windows or a Ryzen AI NPU**.
+Tested on macOS (Apple Silicon): the kernel (unit and property tests), the baby cam, MCP, the overlay, the drawing pad and the home simulation. The whole workspace compiles for Windows with no errors or warnings. It has **not yet run on Windows or a Ryzen AI NPU**.
