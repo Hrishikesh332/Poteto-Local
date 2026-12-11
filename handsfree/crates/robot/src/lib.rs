@@ -350,7 +350,7 @@ async fn act(cfg: &RobotCfg, body: Value) -> Result<Outcome> {
     let mut o = outcome(&v);
     if o.pending.is_some() {
         o.ok = true;
-        o.text = format!("{} I'll tell you when it's done.", o.text.trim_end_matches('.'));
+        o.text = format!("{}. I'll tell you when it's done.", o.text.trim_end().trim_end_matches('.'));
     }
     Ok(o)
 }
