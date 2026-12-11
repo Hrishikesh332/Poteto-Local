@@ -5,7 +5,7 @@
 Handsfree is for people who find a mouse and keyboard hard to use, including people with low vision, tremor or RSI. It runs on **Windows** (main target: Ryzen AI PCs) and **macOS**, in **English and German**.
 
 <p align="center">
-  <img src="docs/media/mono/command.gif" width="300" alt="Typing a command into the Handsfree button: it opens Notes and types hello">
+  <img src="docs/media/command.gif" width="300" alt="Typing a command into the Handsfree button: it opens Notes and types hello">
 </p>
 
 You start it with `handsfree`, then type or say a command into the small button in the corner. There is no app window. A screen-edge glow shows what Handsfree is doing, and risky actions wait for your OK.
@@ -22,8 +22,8 @@ You start it with `handsfree`, then type or say a command into the small button 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/mono/drawing-pad.gif" alt="The drawing pad drawing and explaining the water cycle"></td>
-    <td width="50%"><img src="docs/media/mono/robot-home.gif" alt="The simulated home: the living room light turns on and the vacuum starts cleaning"></td>
+    <td width="50%"><img src="docs/media/drawing-pad.gif" alt="The drawing pad drawing and explaining the water cycle"></td>
+    <td width="50%"><img src="docs/media/robot-home.gif" alt="The simulated home: the living room light turns on and the vacuum starts cleaning"></td>
   </tr>
   <tr>
     <td align="center"><sub>"The water cycle", drawn and narrated by a local model</sub></td>
@@ -37,19 +37,17 @@ You start it with `handsfree`, then type or say a command into the small button 
 
 Each request takes the cheapest path that works: your shortcuts, then the built-in grammar (no model, about 0.3 ms), then an embedding match, then a router model, and the planner LLM only as a last resort.
 
-| Job | Model (`amd-npu` profile) | Runs on |
+| Job | Model (`amd-gpu` profile) | Runs on |
 |---|---|---|
-| Speech to text | `whisper-v3-turbo-FLM` | NPU |
-| Embeddings | `embed-gemma-300m-FLM` | NPU |
-| Router | `d3-lite-FLM` | NPU |
-| Planning and vision | `Gemma-4-26B-A4B-it-GGUF` | iGPU |
+| Speech to text | `Whisper-Large-v3-Turbo` | iGPU |
+| Embeddings | `Qwen3-Embedding-0.6B-GGUF` | iGPU |
+| Router | `Laya-GGUF` | iGPU |
+| Planning, vision, baby cam | `Qwen3.5-9B-GGUF` | iGPU |
 | Speech out | `kokoro-v1` | CPU |
-
-There are also `amd-gpu` and `mac-lemonade` profiles, plus `ollama-dev` as a fallback for development. `auto` picks the right one.
 
 ## Safe by design
 
-<img src="docs/media/mono/safety.png" width="560" alt="The Safety tab: every action with its risk level">
+<img src="docs/media/safety.png" width="560" alt="The Safety tab: every action with its risk level">
 
 Every action passes through one pure function, `kernel::step(state, event) -> (state, effects)`. It does no I/O, so the same events always lead to the same decisions.
 
@@ -87,7 +85,7 @@ cargo build --release
 <details>
 <summary><b>Settings page</b></summary>
 <br>
-<img src="docs/media/mono/settings.png" width="560" alt="Handsfree settings: overview with models and their status">
+<img src="docs/media/settings.png" width="560" alt="Handsfree settings: overview with models and their status">
 </details>
 
 ## Project layout
@@ -99,11 +97,11 @@ cargo build --release
 | `crates/browser` | Edge/Chrome control over CDP with read-back |
 | `crates/hands` | Desktop actions for Windows and macOS, plus the MCP server |
 | `crates/robot` | Home robots and smart devices as tools |
-| `crates/lemonade` | Lemonade client and NPU rules |
+| `crates/lemonade` | Lemonade client |
 | `crates/overlay` | Floating button, display window and screen glow |
 | `sim/homesim` | The simulated home (MuJoCo) |
 | `gaia/handsfree` | GAIA custom agent |
 
 ## Status
 
-Tested on macOS (Apple Silicon): the kernel (unit and property tests), the baby cam, MCP, the overlay, the drawing pad and the home simulation. The whole workspace compiles for Windows with no errors or warnings. It has **not yet run on Windows or a Ryzen AI NPU**.
+Tested on macOS (Apple Silicon): the kernel (unit and property tests), the baby cam, MCP, the overlay, the drawing pad and the home simulation. The whole workspace compiles for Windows with no errors or warnings. It has **not yet run on Windows**.

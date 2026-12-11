@@ -372,28 +372,27 @@ def hardware():
     c.box(50, 150, 1500, 440, r=22, outline=SOFT, width=2, dash=True)
     c.text(76, 182, "this machine · no cloud · no account", 17, mono=True, fill=MID, anchor="ls")
     engines = [
-        ("NPU", "XDNA 2 · always on, low power", [("Speech to text", "whisper-v3-turbo-FLM"),
-                                                  ("Embeddings", "embed-gemma-300m-FLM"),
-                                                  ("Router", "d3-lite-FLM")]),
-        ("iGPU", "Radeon 890M", [("Planning", "Gemma-4-26B-A4B-it-GGUF"),
-                                 ("Vision · baby cam", "same model")]),
+        ("iGPU", "Radeon 890M", [("Speech to text", "Whisper-Large-v3-Turbo"),
+                                 ("Embeddings", "Qwen3-Embedding-0.6B-GGUF"),
+                                 ("Router", "Laya-GGUF"),
+                                 ("Planning · vision · baby cam", "Qwen3.5-9B-GGUF")]),
         ("CPU", "Zen 5", [("Speech out", "kokoro-v1"),
                           ("Grammar + kernel", "no model, pure Rust")]),
     ]
     x = 90
     for name, sub, jobs in engines:
-        c.box(x, 210, 450, 340, r=18, outline=INK, width=2)
-        c.box(x, 210, 450, 86, r=18, fill=INK, outline=INK)
-        c.box(x, 270, 450, 26, r=0, fill=INK, outline=INK, width=1)
+        c.box(x, 210, 690, 360, r=18, outline=INK, width=2)
+        c.box(x, 210, 690, 86, r=18, fill=INK, outline=INK)
+        c.box(x, 270, 690, 26, r=0, fill=INK, outline=INK, width=1)
         c.text(x + 28, 262, name, 34, bold=True, fill=PAPER, anchor="ls")
-        c.text(x + 422, 262, sub, 16, fill=LINE, anchor="rs")
+        c.text(x + 662, 262, sub, 16, fill=LINE, anchor="rs")
         y = 330
         for job, model in jobs:
             c.text(x + 28, y, job, 22, bold=True, anchor="ls")
             c.text(x + 28, y + 30, model, 17, mono=True, fill=MID, anchor="ls")
-            y += 72
-        x += 480
-    c.text(70, 626, "amd-npu profile shown. The amd-gpu profile runs everything on the iGPU and CPU instead: see the table below.",
+            y += 60
+        x += 730
+    c.text(70, 626, "amd-gpu profile, as run on an AMD Ryzen AI 9 HX PRO 370 with Lemonade.",
            17, fill=MID, anchor="ls")
     c.save("hardware.png")
 

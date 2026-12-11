@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="handsfree/docs/media/mono/command.gif" width="320" alt="Typing a command into the Handsfree button: it opens Notes and types hello">
+  <img src="handsfree/docs/media/command.gif" width="320" alt="Typing a command into the Handsfree button: it opens Notes and types hello">
 </p>
 
 ---
@@ -55,8 +55,8 @@ Three promises hold for every request:
 
 <table>
   <tr>
-    <td width="50%"><img src="handsfree/docs/media/mono/drawing-pad.gif" alt="The drawing pad drawing and explaining the water cycle"></td>
-    <td width="50%"><img src="handsfree/docs/media/mono/robot-home.gif" alt="The simulated home: the living room light turns on and the vacuum starts cleaning"></td>
+    <td width="50%"><img src="handsfree/docs/media/drawing-pad.gif" alt="The drawing pad drawing and explaining the water cycle"></td>
+    <td width="50%"><img src="handsfree/docs/media/robot-home.gif" alt="The simulated home: the living room light turns on and the vacuum starts cleaning"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Learn visually.</b> "The water cycle", drawn and narrated by a local model</sub></td>
@@ -67,7 +67,7 @@ Three promises hold for every request:
 ### Baby cam
 
 <p align="center">
-  <img src="handsfree/docs/media/mono/baby-cam.gif" width="760" alt="The baby cam live: the vision model boxes each child and raises alerts as one climbs out of the crib">
+  <img src="handsfree/docs/media/baby-cam.gif" width="760" alt="The baby cam live: the vision model boxes each child and raises alerts as one climbs out of the crib">
 </p>
 
 A local vision model looks at the nursery feed every few seconds, draws a labelled box for each child and answers yes or no to a few questions: climbing the rail, out of the crib, falling, face covered. Fixed rules turn those answers into a risk level, so **the model describes and the rules decide**. A high risk is spoken right away, shown on screen and written to the audit log. The video never leaves the house.
@@ -75,7 +75,7 @@ A local vision model looks at the nursery feed every few seconds, draws a labell
 <details>
 <summary><b>Close-up</b>: an alert as a child climbs over the crib rail</summary>
 <br>
-<img src="handsfree/docs/media/mono/baby-cam.png" width="800" alt="The baby cam during an alert: boxes for a child climbing over the crib and a child standing inside it">
+<img src="handsfree/docs/media/baby-cam.png" width="800" alt="The baby cam during an alert: boxes for a child climbing over the crib and a child standing inside it">
 </details>
 
 ## Use cases
@@ -108,18 +108,16 @@ Your own shortcuts run first, then the built-in grammar (no model, about 0.3 ms)
 ### Where each model runs
 
 <p align="center">
-  <img src="handsfree/docs/media/mono/hardware.png" width="100%" alt="One AMD Ryzen AI PC: speech to text, embeddings and router on the NPU; planning and vision on the iGPU; speech out on the CPU">
+  <img src="handsfree/docs/media/mono/hardware.png" width="100%" alt="One AMD Ryzen AI PC: speech to text, embeddings, router, planning and vision on the iGPU; speech out on the CPU">
 </p>
 
-| Job | `amd-npu` profile | `amd-gpu` profile |
+| Job | Model | Runs on |
 |---|---|---|
-| Speech to text | `whisper-v3-turbo-FLM` · NPU | `Whisper-Large-v3-Turbo` · iGPU |
-| Embeddings | `embed-gemma-300m-FLM` · NPU | `Qwen3-Embedding-0.6B-GGUF` · iGPU |
-| Router | `d3-lite-FLM` · NPU | `Laya-GGUF` · iGPU |
-| Planning and vision | `Gemma-4-26B-A4B-it-GGUF` · iGPU | `Qwen3.5-9B-GGUF` · iGPU |
-| Speech out | `kokoro-v1` · CPU | `kokoro-v1` · CPU |
-
-There is also a `mac-lemonade` profile, plus `ollama-dev` as a fallback for development. With `profile = "auto"`, Handsfree picks the profile from what the server offers: NPU models mean `amd-npu`, otherwise `amd-gpu`.
+| Speech to text | `Whisper-Large-v3-Turbo` | iGPU |
+| Embeddings | `Qwen3-Embedding-0.6B-GGUF` | iGPU |
+| Router | `Laya-GGUF` | iGPU |
+| Planning, vision, baby cam | `Qwen3.5-9B-GGUF` | iGPU |
+| Speech out | `kokoro-v1` | CPU |
 
 ## Why you can trust it
 
@@ -148,7 +146,7 @@ Every action passes through one pure function, `kernel::step(state, event) -> (s
 **Every event goes into a hash-chained transcript.** `handsfree replay` re-runs the kernel offline, checks that it makes exactly the same decisions, and catches any edit to the log.
 
 <p align="center">
-  <img src="handsfree/docs/media/mono/safety.png" width="560" alt="The Safety tab: every action with its risk level">
+  <img src="handsfree/docs/media/safety.png" width="560" alt="The Safety tab: every action with its risk level">
 </p>
 
 ## Quick start
@@ -188,7 +186,7 @@ Keep that port on a private network and protect it with an API key: Lemonade its
 <details>
 <summary><b>Settings page</b></summary>
 <br>
-<img src="handsfree/docs/media/mono/settings.png" width="560" alt="Handsfree settings: overview with models and their status">
+<img src="handsfree/docs/media/settings.png" width="560" alt="Handsfree settings: overview with models and their status">
 </details>
 
 ## Project layout
@@ -200,7 +198,7 @@ Keep that port on a private network and protect it with an API key: Lemonade its
 | `handsfree/crates/browser` | Edge/Chrome control over CDP with read-back |
 | `handsfree/crates/hands` | Desktop actions for Windows and macOS, plus the MCP server |
 | `handsfree/crates/robot` | Home robots and smart devices as tools |
-| `handsfree/crates/lemonade` | Lemonade client and NPU rules |
+| `handsfree/crates/lemonade` | Lemonade client |
 | `handsfree/crates/overlay` | Floating button, display window and screen glow |
 | `handsfree/sim/homesim` | The simulated home (MuJoCo) |
 | `handsfree/gaia/handsfree` | GAIA custom agent |
@@ -210,21 +208,9 @@ Keep that port on a private network and protect it with an API key: Lemonade its
 
 - **macOS (Apple Silicon) with Lemonade:** the kernel (unit and property tests), the command button, the drawing pad, the baby cam and the home simulation.
 - **AMD Ryzen AI 9 HX PRO 370 with Lemonade 2026.49.0, reached over Tailscale:** speech to text, speech out, embeddings and the router answer correctly with the `amd-gpu` profile. `Gemma-4-26B-A4B-it-GGUF` (16.9 GB) does not fit in the 15 GB the iGPU can use on a 32 GB machine, so that machine uses `Qwen3.5-9B-GGUF` for planning and vision.
-- **Not yet run:** Windows desktop actions and the NPU (`-FLM`) models. The whole workspace compiles for Windows with no errors or warnings.
+- **Not yet run:** Windows desktop actions. The whole workspace compiles for Windows with no errors or warnings.
 
-### Models used on the AMD machine
-
-AMD Ryzen AI 9 HX PRO 370, Lemonade 2026.49.0, `amd-gpu` profile:
-
-| Model | Job | Runs on |
-|---|---|---|
-| `Whisper-Large-v3-Turbo` | Speech to text | iGPU (whisper.cpp) |
-| `Qwen3-Embedding-0.6B-GGUF` | Command matching (embeddings) | iGPU (llama.cpp) |
-| `Laya-GGUF` | Router | iGPU (llama.cpp) |
-| `Qwen3.5-9B-GGUF` | Planning, vision, baby cam | iGPU (llama.cpp) |
-| `kokoro-v1` | Speech out | CPU |
-
-The diagrams are illustrations drawn by [`make_figures.py`](handsfree/docs/media/src/make_figures.py); the GIFs of the button, drawing pad, home and baby cam are screen recordings of the real app, shown in grayscale.
+The diagrams are illustrations drawn by [`make_figures.py`](handsfree/docs/media/src/make_figures.py); the GIFs of the button, drawing pad, home and baby cam are screen recordings of the real app.
 
 ## License
 
