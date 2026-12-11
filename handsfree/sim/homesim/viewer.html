@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handsfree Home</title>
+<style>
+  :root {
+    --bg: #ffffff; --soft: #f7f8fa; --soft2: #f1f3f6; --ink: #0f172a; --ink2: #334155; --muted: #64748b; --faint: #94a3b8;
+    --line: #e7e9ee; --line2: #d9dde5; --accent: #4f46e5; --accent-soft: #eef2ff; --accent-ink: #3730a3;
+    --ok: #16a34a; --ok-soft: #ecfdf3; --warn: #d97706; --warn-soft: #fffbeb; --bad: #dc2626; --bad-soft: #fef2f2;
+    --on: #f59e0b; --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px rgba(15, 23, 42, .06); --r: 16px;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body { margin: 0; font: 14px/1.45 Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* header */
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 12px 28px;
+           background: rgba(255, 255, 255, .9); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff;
+          background: linear-gradient(135deg, #6366f1, #4f46e5 55%, #7c3aed); box-shadow: 0 4px 12px rgba(79, 70, 229, .3); }
+  .brand b { font-size: 16px; letter-spacing: -.01em; }
+  .brand small { display: block; color: var(--muted); font-size: 12px; margin-top: -2px; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-left: 10px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px;
+          background: var(--bg); font-size: 12.5px; color: var(--ink2); white-space: nowrap; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .pill.ok i { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .pill.warn i { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+  .pill.bad i { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+  .spacer { flex: 1; }
+  #stop { display: inline-flex; align-items: center; gap: 8px; background: var(--bad); color: #fff; border: 0; border-radius: 999px;
+          padding: 10px 22px; font-weight: 700; letter-spacing: .04em; cursor: pointer; box-shadow: 0 4px 14px rgba(220, 38, 38, .28); }
+  #stop:hover { background: #b91c1c; }
+  #stop:active { transform: translateY(1px); }
+
+  main { max-width: 1480px; margin: 0 auto; padding: 22px 28px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 22px; }
+  @media (max-width: 1150px) { main { grid-template-columns: 1fr; } .pills { display: none; } }
+  .col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+  .card > .hd { display: flex; align-items: center; gap: 10px; padding: 14px 18px 0; }
+  .card > .hd h2 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -.005em; }
+  .card > .hd .sub { color: var(--muted); font-size: 12.5px; }
+  .card > .bd { padding: 14px 18px 18px; }
+
+  /* command bar */
+  .ask { padding: 18px; }
+  .ask form { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 18px; border: 1.5px solid var(--line2);
+              border-radius: 999px; background: var(--bg); transition: border-color .15s, box-shadow .15s; }
+  .ask form:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .ask input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 16px; padding: 10px 0; background: transparent; color: var(--ink); }
+  .ask input::placeholder { color: var(--faint); }
+  .round { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; flex: none; }
+  #mic { background: var(--soft2); color: var(--ink2); }
+  #mic:hover { background: var(--accent-soft); color: var(--accent); }
+  #mic.live { background: var(--bad); color: #fff; animation: pulse 1.4s infinite; }
+  #send { background: var(--accent); color: #fff; }
+  #send:hover { background: #4338ca; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .45); } 70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
+  .ask .meta { display: flex; align-items: center; gap: 10px; margin: 12px 4px 0; flex-wrap: wrap; }
+  .state { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); min-width: 110px; }
+  .state i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .state.listening i, .state.speaking i { background: var(--bad); animation: blink 1s infinite; }
+  .state.thinking i, .state.working i { background: var(--accent); animation: blink .8s infinite; }
+  .state.confirm i { background: var(--warn); }
+  .state.idle i { background: var(--ok); }
+  @keyframes blink { 50% { opacity: .25; } }
+  .sugg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sugg button { border: 1px solid var(--line); background: var(--soft); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; color: var(--ink2); cursor: pointer; }
+  .sugg button:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .offline { margin: 12px 4px 0; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: #92400e; font-size: 13px; display: none; }
+  .offline code { background: #fff; border: 1px solid #fde68a; border-radius: 6px; padding: 1px 6px; }
+
+  /* live view */
+  .view { padding: 8px; }
+  .screen { position: relative; border-radius: 12px; overflow: hidden; background: var(--soft2); aspect-ratio: 16 / 10; }
+  .screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .badge { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+           border-radius: 999px; background: rgba(255, 255, 255, .92); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--bad); animation: blink 1.6s infinite; }
+  .seg { display: flex; gap: 4px; padding: 10px 6px 4px; overflow-x: auto; }
+  .seg button { border: 0; background: transparent; padding: 7px 12px; border-radius: 10px; color: var(--muted); cursor: pointer; white-space: nowrap; font-size: 13px; }
+  .seg button:hover { background: var(--soft); color: var(--ink); }
+  .seg button.sel { background: var(--ink); color: #fff; }
+
+  /* conversation */
+  .convo { max-height: 460px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 22px 8px; }
+  .turn { display: flex; flex-direction: column; gap: 8px; }
+  .you { align-self: flex-end; max-width: 80%; background: var(--accent); color: #fff; padding: 9px 14px; border-radius: 16px 16px 4px 16px; }
+  .bot { align-self: flex-start; max-width: 85%; background: var(--soft2); padding: 9px 14px; border-radius: 16px 16px 16px 4px; }
+  .bot.err { background: var(--bad-soft); color: #991b1b; }
+  .route { align-self: flex-end; display: inline-flex; gap: 6px; align-items: center; font-size: 11.5px; color: var(--muted); }
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--soft2); color: var(--ink2); }
+  .tag.instant { background: var(--ok-soft); color: #15803d; }
+  .tag.lemon { background: #fef9c3; color: #854d0e; }
+  .tag.t0 { background: var(--soft2); color: var(--muted); }
+  .tag.t1 { background: var(--accent-soft); color: var(--accent-ink); }
+  .tag.t2 { background: var(--warn-soft); color: #b45309; }
+  .tag.t3 { background: var(--bad-soft); color: #b91c1c; }
+  .step { align-self: flex-start; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink2); padding: 6px 10px;
+          border: 1px solid var(--line); border-radius: 10px; background: var(--bg); max-width: 92%; }
+  .step code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
+  .step .r { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px; }
+  .step.ok svg { color: var(--ok); } .step.no svg { color: var(--bad); }
+  .ask-card { align-self: stretch; border: 1px solid #fde68a; background: var(--warn-soft); border-radius: 12px; padding: 12px 14px; }
+  .ask-card p { margin: 0 0 10px; color: #78350f; }
+  .ask-card p.why { font-size: 12px; color: #a16207; margin-top: -4px; }
+  .ask-card button { border: 0; border-radius: 999px; padding: 7px 16px; font-weight: 600; cursor: pointer; margin-right: 6px; }
+  .ask-card .yes { background: var(--ink); color: #fff; } .ask-card .no { background: #fff; border: 1px solid var(--line2); }
+
+  /* scenes */
+  .scenes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .scenes button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border: 1px solid var(--line);
+                   border-radius: 12px; background: var(--soft); cursor: pointer; font-size: 12px; color: var(--ink2); }
+  .scenes button:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .scenes svg.i { width: 20px; height: 20px; }
+
+  /* devices */
+  .room { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); margin: 14px 0 4px; }
+  .room:first-child { margin-top: 0; }
+  .dev { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .room + .dev { border-top: 0; }
+  .dev .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--soft2); color: var(--muted); flex: none; }
+  .dev.on .ic { background: #fef3c7; color: #b45309; }
+  .dev .nm { flex: 1; min-width: 0; }
+  .dev .nm b { display: block; font-weight: 550; font-size: 13.5px; }
+  .dev .nm small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ctl { display: flex; gap: 4px; align-items: center; flex: none; }
+  .ctl .b { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 4px 9px; cursor: pointer; font-size: 12px; color: var(--ink2); }
+  .ctl .b:hover { border-color: var(--line2); background: var(--soft); }
+  .ctl .b.sel { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .ctl .val { min-width: 38px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sw { position: relative; width: 40px; height: 24px; border-radius: 999px; background: var(--line2); border: 0; cursor: pointer; transition: background .15s; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: left .15s; }
+  .sw.on { background: var(--accent); } .sw.on::after { left: 19px; }
+
+  /* robots */
+  .bot-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .bot-row:first-child { border-top: 0; }
+  .av { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+  .bot-row b { font-weight: 600; } .bot-row small { display: block; color: var(--muted); font-size: 12px; }
+  .dot { margin-left: auto; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--ok-soft); color: #15803d; font-weight: 600; }
+  .dot.busy { background: var(--accent-soft); color: var(--accent-ink); }
+  details.task summary { cursor: pointer; color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+  form.cmd { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+  form.cmd select, form.cmd input { font: inherit; font-size: 13px; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-width: 0; }
+  form.cmd input { grid-column: 1 / -1; }
+  form.cmd button { grid-column: 1 / -1; background: var(--ink); color: #fff; border: 0; border-radius: 9px; padding: 8px; font-weight: 600; cursor: pointer; }
+
+  .log { max-height: 200px; overflow: auto; font-size: 12.5px; color: var(--ink2); }
+  .log div { padding: 3px 0; display: flex; gap: 8px; }
+  .log span { color: var(--faint); font-variant-numeric: tabular-nums; min-width: 38px; }
+
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); opacity: 0; transition: all .2s;
+           background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(15,23,42,.25); max-width: 80vw; z-index: 9; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.bad { background: var(--bad); } #toast.good { background: #15803d; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></div>
+    <div><b>Handsfree Home</b><small>Voice-controlled robots &amp; smart home, simulated in MuJoCo</small></div>
+  </div>
+  <div class="pills">
+    <span class="pill ok" id="p-sim"><i></i><span>Simulator</span></span>
+    <span class="pill" id="p-agent"><i></i><span>Handsfree agent</span></span>
+    <span class="pill" id="p-lemon"><i></i><span>Lemonade</span></span>
+  </div>
+  <span class="spacer"></span>
+  <button id="stop" title="Stop the agent, every robot and every moving door and blind">
+    <svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>STOP</button>
+</header>
+
+<main>
+  <section class="col">
+    <div class="card ask">
+      <form id="ask" autocomplete="off">
+        <svg class="i" viewBox="0 0 24 24" style="color:var(--faint)"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+        <input id="q" placeholder="Say or type a command: “turn off the kitchen light”, “bring me my glasses”…" aria-label="Command">
+        <button type="button" class="round" id="mic" title="Push to talk: speak one command"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></button>
+        <button type="submit" class="round" id="send" title="Send"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+      <div class="meta">
+        <span class="state idle" id="state"><i></i><span>Ready</span></span>
+        <div class="sugg" id="sugg"></div>
+      </div>
+      <div class="offline" id="offline">Voice and free-form commands go through the Handsfree agent, which isn't running. Start it with
+        <code>handsfree run</code> and this page connects by itself. The switches and robot tasks below work without it.</div>
+    </div>
+
+    <div class="card view">
+      <div class="screen"><img id="feed" alt="Live camera view of the simulated home"><span class="badge"><i></i><span id="camname">Live</span></span></div>
+      <div class="seg" id="cams"></div>
+    </div>
+
+    <div class="card">
+      <div class="hd"><h2>Conversation</h2><span class="sub">what Handsfree heard, how it was routed, what it did</span></div>
+      <div class="bd"><div class="convo" id="convo"><div class="empty">Say or type a command above. Each request shows its route (instant grammar or a Lemonade model), the tools it ran with their risk tier, and the answer.</div></div></div>
+    </div>
+  </section>
+
+  <aside class="col">
+    <div class="card">
+      <div class="hd"><h2>Scenes</h2></div>
+      <div class="bd"><div class="scenes" id="scenes"></div></div>
+    </div>
+    <div class="card">
+      <div class="hd"><h2>Devices</h2><span class="sub" id="temp"></span></div>
+      <div class="bd" id="devices"></div>
+    </div>
+    <div class="card">
+      <div class="hd"><h2>Robots</h2></div>
+      <div class="bd">
+        <div id="robots"></div>
+        <details class="task">
+          <summary>Give a robot a task by hand</summary>
+          <form class="cmd" id="cmd">
+            <select id="skill" aria-label="Task">
+              <option value="bring">Bring me</option><option value="pick">Pick up</option><option value="put">Put it on/in</option>
+              <option value="go_to">Go to</option><option value="clean">Vacuum</option><option value="find">Where is</option><option value="home">Go home</option>
+            </select>
+            <select id="robot" aria-label="Robot">
+              <option value="">Any robot</option><option value="stretch">Stretch</option><option value="helper">Helper robot</option><option value="vacuum">Vacuum</option>
+            </select>
+            <input id="what" placeholder="apple, kitchen table, living room…" list="names" autocomplete="off">
+            <datalist id="names"></datalist>
+            <button type="submit">Start task</button>
+          </form>
+        </details>
+      </div>
+    </div>
+    <div class="card">
+      <div class="hd"><h2>Activity</h2><span class="sub" id="time"></span></div>
+      <div class="bd"><div class="log" id="log"></div></div>
+    </div>
+  </aside>
+</main>
+<div id="toast"></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+const CAMS = __CAMS__;
+const NICE = { overview: "Whole home", living_room: "Living room", kitchen: "Kitchen", bedroom: "Bedroom", study: "Study",
+  front_door: "Front door", stretch_follow: "Follow Stretch", helper_follow: "Follow helper", helper_eye: "Helper's eye" };
+const SUGGEST = ["Turn off the kitchen light", "Bring me my glasses", "Movie time", "Is the front door locked?",
+  "Vacuum the living room", "Start the washing machine", "Open the fridge", "Set the thermostat to 22"];
+const ICONS = {
+  light: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  tv: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M8 22h8"/>',
+  fan: '<circle cx="12" cy="12" r="1.8"/><path d="M12 10.2C11 6 12 3 15 3s3 4-1.2 7.2M13.8 12c4.2-1 7.2 0 7.2 3s-4 3-7.2-1.2M12 13.8c1 4.2 0 7.2-3 7.2s-3-4 1.2-7.2M10.2 12C6 13 3 12 3 9s4-3 7.2 1.2"/>',
+  stove: '<path d="M12 3s5 4.5 5 9.5a5 5 0 0 1-10 0C7 9.6 9 8 9 8s.6 2.6 2.4 2.6C11.4 7.5 12 3 12 3z"/>',
+  kettle: '<path d="M6 9h10l-1 9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2zM16 11h1.5a2 2 0 0 1 0 4H15.5M9 9V7a2 2 0 0 1 4 0v2"/>',
+  fridge: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M8.5 5v2.5M8.5 13v3"/>',
+  microwave: '<rect x="2" y="5" width="20" height="14" rx="2"/><rect x="5" y="8" width="10" height="8" rx="1"/><path d="M18.5 9v.01M18.5 12v.01M18.5 15v.01"/>',
+  washer: '<rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M8 5.5h.01M11 5.5h.01"/>',
+  blinds: '<path d="M3 3h18M5 3v13M19 3v13M5 7h14M5 11h14M5 15h14M12 16v3"/><circle cx="12" cy="20.5" r="1"/>',
+  door: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  thermostat: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 17v-6"/>',
+  robot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9.5 16.5h5"/>',
+  vacuum: '<circle cx="12" cy="13" r="8"/><circle cx="12" cy="13" r="3"/><path d="M12 5v2"/>',
+  "good night": '<path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5z"/>',
+  movie: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  morning: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  away: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h10"/>',
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+};
+const $ = (id) => document.getElementById(id);
+let cam = CAMS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+let agentUp = false, es = null;
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "onclick") e.addEventListener("click", v); else if (k === "class") e.className = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k !== null && k !== undefined) e.append(k);
+  return e;
+}
+function icon(name, size) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i");
+  if (size) { s.style.width = size + "px"; s.style.height = size + "px"; }
+  s.innerHTML = ICONS[name] || ICONS.bolt;  // fixed strings above, never page data
+  return s;
+}
+const cap = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
+const title = (t) => t === "tv" ? "TV" : cap(t);
+
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Homesim-Token": TOKEN }, body: JSON.stringify(body || {}) });
+  return r.json();
+}
+let toastT = 0;
+function toast(text, kind) {
+  if (!text) return;
+  const t = $("toast"); t.textContent = text; t.className = "show " + (kind || "");
+  clearTimeout(toastT); toastT = setTimeout(() => t.className = "", 3800);
+}
+function said(res) { toast(res.text, res.ok === false ? "bad" : (res.verified ? "good" : "")); refresh(); }
+
+/* ----- cameras ----- */
+let streamN = 0;
+function setCam(c) {
+  cam = c;
+  $("feed").src = `/stream.mjpg?cam=${encodeURIComponent(c)}&w=1120&h=700&fps=12&n=${++streamN}`;
+  $("camname").textContent = "Live · " + (NICE[c] || c);
+  for (const b of $("cams").children) b.classList.toggle("sel", b.dataset.cam === c);
+  history.replaceState(null, "", "#" + c);
+}
+for (const c of CAMS) { const b = el("button", { onclick: () => setCam(c) }, NICE[c] || c); b.dataset.cam = c; $("cams").append(b); }
+setCam(cam);
+
+/* ----- talking to Handsfree ----- */
+for (const s of SUGGEST) $("sugg").append(el("button", { onclick: () => send(s) }, s));
+async function send(text) {
+  text = (text || "").trim();
+  if (!text) return;
+  if (!agentUp) { $("offline").style.display = "block"; toast("Start Handsfree (handsfree run) to use voice and free-form commands.", "bad"); return; }
+  $("q").value = "";
+  const r = await post("/api/agent/say", { text });
+  if (!r.ok) toast(r.text || "Handsfree didn't take that.", "bad");
+}
+$("ask").addEventListener("submit", (e) => { e.preventDefault(); send($("q").value); });
+$("mic").addEventListener("click", async () => {
+  if (!agentUp) { $("offline").style.display = "block"; return; }
+  const r = await post("/api/agent/talk", {});
+  if (!r.ok) toast(r.text || "The microphone isn't available.", "bad");
+});
+$("stop").addEventListener("click", async () => {
+  const [a] = await Promise.all([post("/api/stop", {}), agentUp ? post("/api/agent/stop", {}) : null]);
+  said(a);
+});
+
+const STATES = { idle: "Ready", listening: "Listening…", thinking: "Thinking…", working: "Working…", confirm: "Waiting for your OK", speaking: "Speaking…" };
+function setState(s) {
+  $("state").className = "state " + s;
+  $("state").lastElementChild.textContent = STATES[s] || s;
+  $("mic").classList.toggle("live", s === "listening");
+}
+
+/* conversation: one turn per request */
+const turns = [];
+function turn(fresh) {
+  let t = turns[turns.length - 1];
+  if (fresh || !t || t.done) { t = { said: null, route: null, items: [], done: false }; turns.push(t); if (turns.length > 30) turns.shift(); }
+  return t;
+}
+function routeTag(r) {
+  if (!r) return null;
+  const base = r.split("~")[0];
+  const nice = { grammar: ["Instant · on-device grammar", "instant"], macro: ["Your routine", "instant"], planner: ["Lemonade · planner model", "lemon"],
+    chat: ["Lemonade · chat", "lemon"], unclear: ["Lemonade router: unclear", "lemon"], unknown: ["Not understood", ""], error: ["Error", ""], stopped: ["Stopped", ""] }[base] || [r, ""];
+  return el("span", { class: "tag " + nice[1] }, icon(nice[1] === "instant" ? "bolt" : nice[1] === "lemon" ? "robot" : "x", 12), nice[0]);
+}
+const TOOLNICE = { home_control: "Home control", home_scene: "Scene", home_status: "Home status", robot_bring: "Robot fetch", robot_pick_up: "Robot pick up",
+  robot_put: "Robot put", robot_go_to: "Robot go to", vacuum_clean: "Vacuum", robot_find: "Find", robot_look: "Robot camera", robot_status: "Robot status",
+  robot_stop: "Stop robots", robot_open_view: "Open view", robot_reset: "Reset home" };
+const ARG_ORDER = ["robot", "device", "object", "scene", "place", "room", "to", "action", "value", "camera"];
+function args(a) {
+  if (!a || typeof a !== "object") return "";
+  const keys = Object.keys(a).sort((x, y) => (ARG_ORDER.indexOf(x) + 99) % 99 - (ARG_ORDER.indexOf(y) + 99) % 99);
+  return keys.map((k) => a[k]).filter((v) => v !== null && v !== "").map(String).join(" · ");
+}
+function drawConvo() {
+  const box = $("convo");
+  if (!turns.length) return;
+  box.replaceChildren();
+  for (const t of turns) {
+    const d = el("div", { class: "turn" });
+    if (t.said) d.append(el("div", { class: "you" }, t.said));
+    if (t.route) d.append(el("div", { class: "route" }, "routed by", routeTag(t.route)));
+    for (const it of t.items) {
+      if (it.kind === "action") {
+        const tier = String(it.tier || "").toLowerCase();
+        d.append(el("div", { class: "step " + (it.ok ? "ok" : "no") }, icon(it.ok ? "check" : "x", 15), el("code", {}, TOOLNICE[it.tool] || it.tool),
+          el("span", { class: "tag " + tier }, String(it.tier || "")), el("span", { class: "r" }, args(it.args))));
+      } else if (it.kind === "say") d.append(el("div", { class: "bot" }, it.text));
+      else if (it.kind === "error") d.append(el("div", { class: "bot err" }, it.text));
+      else if (it.kind === "confirm") {
+        const c = el("div", { class: "ask-card" }, el("p", {}, it.prompt));
+        if (it.state === "open") {
+          if (it.needs_key) c.append(el("p", { class: "why" }, "This step can't be undone or affects others, so it needs a click or key press, not a spoken yes."));
+          c.append(el("button", { class: "yes", onclick: () => post("/api/agent/confirm", { yes: true }) }, "Yes, do it"),
+                   el("button", { class: "no", onclick: () => post("/api/agent/confirm", { yes: false }) }, "No"));
+        } else c.append(el("p", {}, it.state === "yes" ? "Approved." : "Declined."));
+        d.append(c);
+      }
+    }
+    box.append(d);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+function onEvent(e) {
+  switch (e.type) {
+    case "state": setState(e.state); if (e.state === "idle") { const t = turns[turns.length - 1]; if (t && t.route) t.done = true; } break;
+    case "heard": turn(true).said = e.text; break;
+    case "action": if (TOOLNICE[e.tool] || e.tool) turn().items.push({ kind: "action", tool: e.tool, args: e.args, tier: e.tier, ok: e.ok, result: e.result }); refresh(); break;
+    case "say": turn().items.push({ kind: "say", text: e.text }); break;
+    case "error": turn().items.push({ kind: "error", text: e.text }); break;
+    case "confirm": turn().items.push({ kind: "confirm", id: e.id, prompt: e.prompt, needs_key: e.needs_key, state: "open" }); setState("confirm"); break;
+    case "confirm_done": for (const t of turns) for (const it of t.items) if (it.kind === "confirm" && it.id === e.id) it.state = e.approved ? "yes" : "no"; break;
+    case "log": if (e.text && e.text.startsWith("route ")) { const t = turns[turns.length - 1]; if (t && !t.route) t.route = e.text.slice(6); } break;
+    case "stopped": turn().items.push({ kind: "error", text: "Stopped." }); break;
+    default: return;
+  }
+  drawConvo();
+}
+function listen() {
+  if (es) return;
+  es = new EventSource(`/api/agent/events?t=${encodeURIComponent(TOKEN)}`);
+  es.onmessage = (m) => { try { onEvent(JSON.parse(m.data)); } catch (err) { /* keep-alive */ } };
+  es.onerror = () => { es.close(); es = null; };
+}
+function pill(id, cls, text, title) { const p = $(id); p.className = "pill " + cls; p.lastElementChild.textContent = text; p.title = title || ""; }
+async function agentStatus() {
+  let st = { connected: false };
+  try { st = await (await fetch("/api/agent")).json(); } catch (e) { /* simulator restarting */ }
+  agentUp = !!st.connected;
+  $("offline").style.display = agentUp ? "none" : $("offline").style.display;
+  if (!agentUp) {
+    pill("p-agent", "bad", "Handsfree agent offline", "Start it with: handsfree run");
+    pill("p-lemon", "", "Lemonade: via agent");
+    return;
+  }
+  $("offline").style.display = "none";
+  pill("p-agent", "ok", st.listening ? "Handsfree · listening" : "Handsfree · ready", st.mic ? "Microphone ready" : "No microphone");
+  const av = st.available || {}, md = st.models || {};
+  const missing = ["decision", "planner"].filter((k) => av[k] === false);
+  if (st.flavor) {
+    const name = st.flavor === "lemonade" ? `Lemonade ${st.server_version || ""}`.trim() : "AI server";
+    pill("p-lemon", missing.length ? "warn" : "ok", `${name} · ${st.profile || ""}`,
+      Object.entries(md).filter(([, v]) => typeof v === "string").map(([k, v]) => `${k}: ${v}${av[k] === false ? " (not downloaded)" : ""}`).join("\n"));
+    $("p-lemon").lastElementChild.textContent += missing.length ? ` · ${missing.join(", ")} model missing` : "";
+  } else pill("p-lemon", "bad", "Lemonade not reachable", st.error || "");
+  listen();
+}
+
+/* ----- devices, scenes, robots ----- */
+function dev(name, action, value) { return async () => said(await post("/api/home", { device: name, action, value })); }
+const ONOFF = new Set(["light", "tv", "stove", "kettle", "microwave", "washer"]);
+function controls(d) {
+  const c = el("div", { class: "ctl" });
+  const b = (label, sel, f) => c.append(el("button", { class: "b" + (sel ? " sel" : ""), onclick: f }, label));
+  if (d.kind === "light" && d.on) b(d.brightness < 100 ? "100%" : "Dim", false, d.brightness < 100 ? dev(d.name, "on", 100) : dev(d.name, "dim"));
+  if (d.kind === "microwave" || d.kind === "fridge") b(d.open ? "Close" : "Open", false, dev(d.name, d.open ? "close" : "open"));
+  if (ONOFF.has(d.kind)) c.append(el("button", { class: "sw" + (d.on ? " on" : ""), "aria-label": `${d.name} ${d.on ? "on" : "off"}`, onclick: dev(d.name, d.on ? "off" : "on") }));
+  switch (d.kind) {
+    case "fan":
+      b("Off", !d.on, dev(d.name, "off"));
+      for (const [s, l] of [["low", "Low"], ["medium", "Med"], ["high", "High"]]) b(l, d.on && d.speed === s, dev(d.name, "set", s));
+      break;
+    case "blinds": b("Open", d.open === 100, dev(d.name, "open")); b("Close", d.open === 0, dev(d.name, "close")); break;
+    case "door":
+      b(d.locked ? "Unlock" : "Lock", false, dev(d.name, d.locked ? "unlock" : "lock"));
+      b(d.open ? "Close" : "Open", false, dev(d.name, d.open ? "close" : "open"));
+      break;
+    case "thermostat":
+      b("−", false, dev(d.name, "set", d.target - 0.5)); c.append(el("span", { class: "val" }, `${d.target}°`)); b("+", false, dev(d.name, "set", d.target + 0.5));
+      break;
+  }
+  return c;
+}
+function isOn(d) { return ONOFF.has(d.kind) ? d.on : d.kind === "fan" ? d.on : d.kind === "fridge" ? d.open : d.kind === "door" ? !d.locked : false; }
+let shown = "";
+const ROOM_ORDER = ["kitchen", "living room", "bedroom", "study"];
+const ROBOTS = { stretch: ["Stretch 3", "Hello Robot · mobile manipulator", "robot"], helper: ["Helper", "LeKiwi base · SO-101 arm", "robot"], vacuum: ["Vacuum", "Robot vacuum", "vacuum"] };
+let focusSeq = null;
+function render(st) {
+  $("time").textContent = `${st.time.toFixed(0)} s simulated`;
+  // a command (spoken, typed or tapped) points the view at the room or robot it's about
+  if (st.focus) {
+    if (focusSeq !== null && st.focus.seq !== focusSeq && CAMS.includes(st.focus.camera) && st.focus.camera !== cam) setCam(st.focus.camera);
+    focusSeq = st.focus.seq;
+  }
+  pill("p-sim", st.stopped ? "bad" : "ok", st.stopped ? "Simulator · stopped" : `Simulator · ${st.time.toFixed(0)} s`);
+  const key = JSON.stringify(st.home);
+  if (key !== shown) {
+    shown = key;
+    const box = $("devices");
+    box.replaceChildren();
+    const th = st.home.find((d) => d.kind === "thermostat");
+    $("temp").textContent = th ? `${th.temp.toFixed(1)} °C inside` : "";
+    for (const room of ROOM_ORDER) {
+      const ds = st.home.filter((d) => d.room === room);
+      if (!ds.length) continue;
+      box.append(el("div", { class: "room" }, room));
+      for (const d of ds) {
+        const text = d.text.includes(": ") ? d.text.split(": ").slice(1).join(": ") : d.text;
+        box.append(el("div", { class: "dev" + (isOn(d) ? " on" : "") }, el("div", { class: "ic" }, icon(d.kind)),
+          el("div", { class: "nm" }, el("b", {}, title(d.name)), el("small", {}, cap(text))), controls(d)));
+      }
+    }
+  }
+  const rb = $("robots");
+  rb.replaceChildren();
+  for (const [n, r] of Object.entries(st.robots)) {
+    const [name, what, ic] = ROBOTS[n] || [n, "", "robot"];
+    const busy = r.status && r.status !== "idle";
+    const extra = r.holding ? ` · holding the ${r.holding}` : "";
+    rb.append(el("div", { class: "bot-row" }, el("div", { class: "av" }, icon(ic)),
+      el("div", {}, el("b", {}, name), el("small", {}, `${what} · ${cap(r.room || "hall")}${extra}`)),
+      el("span", { class: "dot" + (busy ? " busy" : "") }, cap(r.status || "idle"))));
+  }
+  $("log").replaceChildren(...[...st.log].reverse().map((e) => el("div", {}, el("span", {}, `${e.t.toFixed(0)}s`), el("div", {}, `${cap(e.who)}: ${e.text}`))));
+}
+let simDown = false, bootId = null;
+const PAGE = Math.random().toString(36).slice(2, 12);  // this page, so commands know a viewer is open
+async function refresh() {
+  try {
+    const st = await (await fetch("/api/state?page=" + PAGE)).json();
+    // the simulator restarted: reconnect the live view
+    if (simDown || (st.boot && bootId && st.boot !== bootId)) { focusSeq = null; setCam(cam); }
+    simDown = false; bootId = st.boot || bootId;
+    render(st);
+  } catch (e) { simDown = true; pill("p-sim", "bad", "Simulator · restarting"); }
+}
+
+$("cmd").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const skill = $("skill").value, what = $("what").value.trim(), robot = $("robot").value;
+  const body = { skill, robot: robot || undefined, wait: true, timeout: 600 };
+  if (["bring", "pick", "find"].includes(skill)) body.object = what;
+  else if (skill === "put") body.place = what;
+  else if (skill === "go_to" || skill === "clean") body.room = what;
+  toast("Working on it…");
+  said(await post("/api/act", body));
+});
+
+(async () => {
+  const info = await (await fetch("/api/describe")).json();
+  for (const [name, what] of Object.entries(info.scenes)) {
+    $("scenes").append(el("button", { title: what, onclick: async () => said(await post("/api/home", { scene: name })) }, icon(name), cap(name)));
+  }
+  for (const n of [...info.objects.map((o) => o.name), ...info.places.map((p) => p.name), ...info.rooms]) $("names").append(el("option", { value: n }));
+  refresh(); agentStatus();
+  setInterval(refresh, 1000);
+  setInterval(agentStatus, 4000);
+})();
+</script>
+</body>
+</html>
