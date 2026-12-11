@@ -1,0 +1,21 @@
+# Build output (rebuild with `cargo build`)
+handsfree/target/
+
+# macOS and Python clutter
+.DS_Store
+__pycache__/
+*.pyc
+
+# Local secrets
+.env
+.env.*
+
+# Home robot simulator: local Python env and fetched robot meshes
+handsfree/sim/.venv/
+handsfree/sim/assets/vendor/
+
+# Markdown files stay local and are never pushed
+*.md
+
+# Simulator run log (timestamped, regenerated on every run)
+handsfree/sim/MUJOCO_LOG.TXT
