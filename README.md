@@ -37,15 +37,15 @@ You start it with `handsfree`, then type or say a command into the small button 
 ### Baby cam
 
 <p align="center">
-  <img src="handsfree/docs/media/baby-cam.png" width="800" alt="The baby cam during a live alert: the model boxes a baby looking out of the crib and the risk level is Needs attention">
+  <img src="handsfree/docs/media/baby-cam.gif" width="760" alt="The baby cam live: the vision model boxes each twin and raises alerts as one climbs out of the crib">
 </p>
 
-The vision model looks at the feed every few seconds, draws a labelled box for each child and answers yes or no to a few questions: climbing the rail, out of the crib, falling, face covered. Fixed rules turn those answers into a risk level, so **the model describes and the rules decide**. A high risk is spoken right away, shown on screen and written to the audit log. *The camera video is hidden in these captures.*
+The vision model looks at the feed every few seconds, draws a labelled box for each child and answers yes or no to a few questions: climbing the rail, out of the crib, falling, face covered. Fixed rules turn those answers into a risk level, so **the model describes and the rules decide**. A high risk is spoken right away, shown on screen and written to the audit log.
 
 <details>
-<summary><b>Watch it live</b>: the risk level moving between Alert, Needs attention and All calm</summary>
+<summary><b>Close-up</b>: an alert as a child climbs over the crib rail</summary>
 <br>
-<img src="handsfree/docs/media/baby-cam.gif" width="760" alt="The baby cam: the vision model labels each child, and the risk level moves between Alert, Needs attention and All calm">
+<img src="handsfree/docs/media/baby-cam.png" width="800" alt="The baby cam during an alert: boxes for a child climbing over the crib and a child standing inside it">
 </details>
 
 ## How it works
