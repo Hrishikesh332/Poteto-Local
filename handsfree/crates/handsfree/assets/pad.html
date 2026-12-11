@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handsfree drawing pad</title>
+<style>
+  :root { --bg: #fbfbf8; --ink: #1d2030; --muted: #6b7083; --bar: #ffffffee; --line: #dfe2ea; --accent: #5b5bd6;
+          --node: #ffffff; --node-line: #9aa3c7; --hi: #f59e0b; --fs: 18px; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161d; --ink: #eef0f6; --muted: #9aa1b2; --bar: #1c1f29ee; --line: #2f3443; --node: #1f2330; --node-line: #59618a; }
+  }
+  body.large { --fs: 24px; }
+  body.contrast { --bg: #000; --ink: #fff; --muted: #fff; --bar: #000; --line: #fff; --node: #000; --node-line: #fff; --hi: #ffd400; --accent: #ffd400; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: var(--fs)/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #toolbar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+             background: var(--bar); border: 1px solid var(--line); border-radius: 14px; padding: 6px 8px; z-index: 5; box-shadow: 0 6px 24px rgba(0,0,0,.08); max-width: 96vw; }
+  @media (max-width: 900px) { #toolbar { font-size: .85em; gap: 3px; } #ask { width: 150px; } }
+  #toolbar button { font: inherit; font-size: .8em; background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: 9px; padding: 6px 10px; cursor: pointer; }
+  #toolbar button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  #toolbar button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .swatch { width: 26px; height: 26px; padding: 0 !important; border-radius: 50% !important; border: 2px solid var(--line) !important; }
+  .swatch[aria-pressed="true"] { outline: 3px solid var(--accent); }
+  .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+  #ask { font: inherit; font-size: .8em; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 220px; }
+  canvas, svg#diagram { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  canvas { touch-action: none; cursor: crosshair; }
+  svg#diagram { pointer-events: none; }
+  #title { position: fixed; top: 76px; padding: 0 16px; left: 0; right: 0; text-align: center; font-size: 1.5em; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  #title.on { opacity: 1; }
+  #caption { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(900px, 92vw); background: var(--bar); border: 1px solid var(--line);
+             border-radius: 14px; padding: 14px 20px; font-size: 1.15em; text-align: center; min-height: 1em; z-index: 5; box-shadow: 0 6px 24px rgba(0,0,0,.1); }
+  #caption:empty { display: none; }
+  #dot { position: fixed; top: 22px; right: 22px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); z-index: 6; transition: background .2s; }
+  #dot.listening { background: #0ea5e9; } #dot.thinking, #dot.working { background: #a855f7; } #dot.speaking { background: #10b981; } #dot.confirm { background: #f59e0b; }
+  .node rect { fill: var(--node); stroke: var(--node-line); stroke-width: 2; rx: 14; transition: stroke .3s, stroke-width .3s, filter .3s; }
+  .node text { fill: var(--ink); font-size: calc(var(--fs) * .95); font-weight: 600; text-anchor: middle; dominant-baseline: middle; }
+  .node text.note { font-size: calc(var(--fs) * .7); font-weight: 400; fill: var(--muted); }
+  .node, .edge { opacity: 0; transition: opacity .6s ease, transform .6s ease; }
+  .node.on, .edge.on { opacity: 1; }
+  .node.hi rect { stroke: var(--hi); stroke-width: 4; filter: drop-shadow(0 0 8px var(--hi)); }
+  .edge path { fill: none; stroke: var(--node-line); stroke-width: 2.5; stroke-dasharray: 1000; stroke-dashoffset: 1000; transition: stroke-dashoffset 1.1s ease; }
+  .edge.on path { stroke-dashoffset: 0; }
+  .edge text { fill: var(--muted); font-size: calc(var(--fs) * .65); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; }
+  .sr { position: absolute; left: -9999px; }
+  @media (prefers-reduced-motion: reduce) { .node, .edge, .edge path, #title { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="toolbar" role="toolbar" aria-label="Drawing tools">
+  <button id="pen" aria-pressed="true" title="Pen (P)">✏️ Pen</button>
+  <button id="eraser" aria-pressed="false" title="Eraser (E)">🧽 Eraser</button>
+  <span class="sep" aria-hidden="true"></span>
+  <span id="swatches" role="group" aria-label="Colour"></span>
+  <button id="size" title="Pen size (S)">Size: M</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+  <button id="clear" title="Clear everything">🗑 Clear</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="explain" title="Explain my drawing">💡 Explain my drawing</button>
+  <form id="ask-form" style="display:flex;gap:4px"><label for="ask" class="sr">Ask me to draw and explain a topic</label>
+    <input id="ask" placeholder="Draw and explain… e.g. the water cycle"><button type="submit">Go</button></form>
+</div>
+<canvas id="ink" aria-label="Drawing area. Draw with a mouse, pen or finger."></canvas>
+<svg id="diagram" aria-hidden="true">
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="var(--node-line)"/></marker></defs>
+  <g id="edges"></g><g id="nodes"></g>
+</svg>
+<div id="title"></div>
+<div id="dot" title="Assistant status" aria-hidden="true"></div>
+<div id="caption" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="desc" class="sr" aria-live="polite"></div>
+
+<script>
+const T = new URLSearchParams(location.search).get('t') || '';
+const H = {'Content-Type': 'application/json', 'x-handsfree-token': T};
+const $ = (s) => document.querySelector(s);
+const api = (p, body) => fetch(p, {method: 'POST', headers: H, body: JSON.stringify(body)});
+
+// ----- drawing -----
+const ink = $('#ink'), ctx = ink.getContext('2d');
+const COLORS = ['#1d2030', '#e11d48', '#2563eb', '#16a34a', '#f59e0b'];
+const SIZES = [['S', 2], ['M', 4], ['L', 9]];
+let color = COLORS[0], sizeIx = 1, erasing = false, strokes = [], current = null;
+function themeInk() { return getComputedStyle(document.body).getPropertyValue('--ink').trim(); }
+COLORS.forEach((c, i) => {
+  const b = document.createElement('button'); b.className = 'swatch'; b.style.background = i === 0 ? 'var(--ink)' : c;
+  b.setAttribute('aria-label', ['Ink', 'Red', 'Blue', 'Green', 'Amber'][i]); b.setAttribute('aria-pressed', i === 0);
+  b.onclick = () => { color = c; erasing = false; sync(); document.querySelectorAll('.swatch').forEach(s => s.setAttribute('aria-pressed', s === b)); };
+  $('#swatches').appendChild(b);
+});
+function sync() { $('#pen').setAttribute('aria-pressed', !erasing); $('#eraser').setAttribute('aria-pressed', erasing); $('#size').textContent = 'Size: ' + SIZES[sizeIx][0]; }
+$('#pen').onclick = () => { erasing = false; sync(); };
+$('#eraser').onclick = () => { erasing = true; sync(); };
+$('#size').onclick = () => { sizeIx = (sizeIx + 1) % SIZES.length; sync(); };
+$('#undo').onclick = () => { strokes.pop(); redraw(); };
+$('#clear').onclick = () => clearAll(true);
+$('#explain').onclick = () => api('/api/say', {text: 'explain my drawing'});
+$('#ask-form').onsubmit = (e) => { e.preventDefault(); const v = $('#ask').value.trim(); if (v) api('/api/say', {text: 'draw ' + v}); $('#ask').value = ''; };
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { api('/api/stop', {}); return; }  // stop talking, cancel the explanation
+  if (e.target.tagName === 'INPUT') return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('#undo').click(); }
+  else if (e.key === 'p') $('#pen').click(); else if (e.key === 'e') $('#eraser').click(); else if (e.key === 's') $('#size').click();
+});
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  ink.width = innerWidth * dpr; ink.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  redraw(); if (diagram) render(diagram, false);
+}
+function drawStroke(c, s) {
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = s.size;
+  c.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
+  c.strokeStyle = s.color === COLORS[0] ? themeInk() : s.color;
+  c.beginPath(); s.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+  if (s.pts.length === 1) c.lineTo(s.pts[0][0] + .1, s.pts[0][1]);
+  c.stroke(); c.globalCompositeOperation = 'source-over';
+}
+function redraw() { ctx.clearRect(0, 0, innerWidth, innerHeight); strokes.forEach(s => drawStroke(ctx, s)); }
+ink.addEventListener('pointerdown', (e) => {
+  ink.setPointerCapture(e.pointerId);
+  const pressure = e.pressure && e.pointerType === 'pen' ? 0.5 + e.pressure : 1;
+  current = {color, size: (erasing ? 22 : SIZES[sizeIx][1]) * pressure, erase: erasing, pts: [[e.clientX, e.clientY]]};
+  strokes.push(current); redraw();
+});
+ink.addEventListener('pointermove', (e) => { if (!current) return; current.pts.push([e.clientX, e.clientY]); redraw(); });
+['pointerup', 'pointercancel'].forEach(t => ink.addEventListener(t, () => current = null));
+
+// The agent asks for a picture of the drawing for "explain this".
+function snapshot(id) {
+  const scale = Math.min(1, 1280 / innerWidth);
+  const c = document.createElement('canvas'); c.width = innerWidth * scale; c.height = innerHeight * scale;
+  const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); x.scale(scale, scale);
+  strokes.forEach(s => drawStroke(x, {...s, color: s.color === COLORS[0] ? '#1d2030' : s.color}));
+  const visible = strokes.filter(s => !s.erase).length;
+  api('/api/pad/snapshot', {id, png: c.toDataURL('image/png'), strokes: visible});
+}
+
+// ----- diagrams -----
+let diagram = null, shown = new Set(), current_hi = [];
+function clearAll(local) {
+  strokes = []; redraw(); diagram = null; shown.clear();
+  $('#nodes').innerHTML = ''; $('#edges').innerHTML = ''; $('#title').className = ''; $('#caption').textContent = '';
+}
+function layout(d) {
+  const ids = d.nodes.map(n => n.id), level = Object.fromEntries(ids.map(i => [i, 0]));
+  for (let k = 0; k < ids.length; k++) {
+    let changed = false;
+    d.edges.forEach(e => { if (level[e.to] < level[e.from] + 1 && level[e.from] + 1 < ids.length) { level[e.to] = level[e.from] + 1; changed = true; } });
+    if (!changed) break;
+  }
+  const tb = $('#toolbar').getBoundingClientRect(), cap = $('#caption').getBoundingClientRect();
+  $('#title').style.top = (tb.bottom + 14) + 'px';
+  const top = tb.bottom + 90, bottom = Math.max(110, (cap.height || 60) + 50);
+  const W = innerWidth, Hh = Math.max(200, innerHeight - top - bottom);
+  const cols = Math.max(...Object.values(level)) + 1, pos = {};
+  if (cols === 1 && ids.length > 2) {         // no flow: a circle
+    const cx = W / 2, cy = top + Hh / 2, r = Math.min(W * .34, Hh * .4);
+    ids.forEach((id, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / ids.length; pos[id] = [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+    return pos;
+  }
+  const byCol = {}; ids.forEach(id => (byCol[level[id]] ??= []).push(id));
+  Object.entries(byCol).forEach(([c, list]) => list.forEach((id, i) => {
+    pos[id] = [W * (Number(c) + .5) / cols, top + Hh * (i + .5) / list.length];
+  }));
+  return pos;
+}
+function wrap(label, max = 18) {
+  const words = String(label).split(/\s+/), lines = [''];
+  words.forEach(w => { if ((lines.at(-1) + ' ' + w).trim().length > max && lines.at(-1)) lines.push(w); else lines[lines.length - 1] = (lines.at(-1) + ' ' + w).trim(); });
+  return lines.slice(0, 3);
+}
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent?.appendChild(e); return e; }
+function render(d, fresh) {
+  diagram = d; const pos = layout(d), fs = parseFloat(getComputedStyle(document.body).getPropertyValue('--fs'));
+  $('#nodes').innerHTML = ''; $('#edges').innerHTML = '';
+  $('#title').textContent = d.title; $('#title').className = 'on';
+  const boxes = {};
+  d.nodes.forEach(n => {
+    const lines = wrap(n.label), note = n.note ? wrap(n.note, 26).slice(0, 2) : [];
+    const w = Math.max(...lines.map(l => l.length), ...note.map(l => l.length * .75), 6) * fs * .62 + 36;
+    const h = lines.length * fs * 1.2 + note.length * fs * .9 + 26;
+    const [x, y] = pos[n.id]; boxes[n.id] = {x, y, w, h};
+    const g = el('g', {class: 'node' + (shown.has(n.id) ? ' on' : ''), 'data-id': n.id}, $('#nodes'));
+    el('rect', {x: x - w / 2, y: y - h / 2, width: w, height: h}, g);
+    lines.forEach((l, i) => { const t = el('text', {x, y: y - h / 2 + 18 + fs * .6 + i * fs * 1.2}, g); t.textContent = l; });
+    note.forEach((l, i) => { const t = el('text', {class: 'note', x, y: y - h / 2 + 18 + lines.length * fs * 1.2 + fs * .45 + i * fs * .9}, g); t.textContent = l; });
+  });
+  d.edges.forEach(e => {
+    const a = boxes[e.from], b = boxes[e.to]; if (!a || !b) return;
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const edgePt = (bx, dir) => { const dx = Math.cos(ang) * dir, dy = Math.sin(ang) * dir;
+      const t = Math.min(Math.abs((bx.w / 2 + 6) / (dx || 1e-6)), Math.abs((bx.h / 2 + 6) / (dy || 1e-6))); return [bx.x + dx * t, bx.y + dy * t]; };
+    const [x1, y1] = edgePt(a, 1), [x2, y2] = edgePt(b, -1);
+    const mx = (x1 + x2) / 2 - (y2 - y1) * .12, my = (y1 + y2) / 2 + (x2 - x1) * .12;
+    const g = el('g', {class: 'edge' + (shown.has(e.from) && shown.has(e.to) ? ' on' : ''), 'data-from': e.from, 'data-to': e.to}, $('#edges'));
+    el('path', {d: `M${x1},${y1} Q${mx},${my} ${x2},${y2}`, 'marker-end': 'url(#arrow)'}, g);
+    if (e.label) { const t = el('text', {x: mx, y: my}, g); t.textContent = e.label; }
+  });
+  highlight(current_hi);
+}
+function highlight(ids) {
+  current_hi = ids;
+  document.querySelectorAll('.node').forEach(n => n.classList.toggle('hi', ids.includes(n.dataset.id)));
+}
+function step(i, text) {
+  if (!diagram) { $('#caption').textContent = text; return; }
+  const s = diagram.steps[i] || {show: []};
+  s.show.forEach(id => shown.add(id));
+  document.querySelectorAll('.node').forEach(n => { if (shown.has(n.dataset.id)) n.classList.add('on'); });
+  document.querySelectorAll('.edge').forEach(e => { if (shown.has(e.dataset.from) && shown.has(e.dataset.to)) e.classList.add('on'); });
+  highlight(s.show);
+  $('#caption').textContent = text;
+  const names = s.show.map(id => diagram.nodes.find(n => n.id === id)?.label).filter(Boolean);
+  if (names.length) $('#desc').textContent = 'On the diagram: ' + names.join(', ');
+}
+
+// ----- live events -----
+function connect() {
+  const es = new EventSource('/events?pad=1&t=' + encodeURIComponent(T));
+  es.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    switch (e.type) {
+      case 'pad_diagram': shown.clear(); current_hi = []; render(e.diagram, true); $('#caption').textContent = ''; break;
+      case 'pad_step': step(e.index, e.text); break;
+      case 'pad_caption': $('#caption').textContent = e.text; break;
+      case 'pad_clear': clearAll(); break;
+      case 'pad_snapshot': snapshot(e.id); break;
+      case 'say': if (!diagram) $('#caption').textContent = e.text; break;
+      case 'state': $('#dot').className = e.state; break;
+    }
+  };
+}
+fetch('/api/status', {headers: H}).then(r => r.json()).then(s => {
+  document.body.classList.toggle('large', !!s.large_text); document.body.classList.toggle('contrast', !!s.high_contrast); resize();
+}).catch(() => {});
+addEventListener('resize', resize);
+resize(); connect();
+</script>
+</body>
+</html>

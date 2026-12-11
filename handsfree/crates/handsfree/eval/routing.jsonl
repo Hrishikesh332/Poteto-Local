@@ -1,0 +1,84 @@
+// {"text": request, "expect": "grammar[:tool]" | "planner" | "chat" | "unclear" | "macro"}
+{"text": "open notes", "expect": "grammar:open_app"}
+{"text": "open the calculator", "expect": "grammar:open_app"}
+{"text": "launch chrome", "expect": "grammar:open_app"}
+{"text": "quit Safari", "expect": "grammar:quit_app"}
+{"text": "close notepad", "expect": "grammar:quit_app"}
+{"text": "switch to mail", "expect": "grammar:switch_to_app"}
+{"text": "type hello world", "expect": "grammar:type_text"}
+{"text": "press enter", "expect": "grammar:press_keys"}
+{"text": "press control c", "expect": "grammar:press_keys"}
+{"text": "scroll down", "expect": "grammar"}
+{"text": "scroll up", "expect": "grammar"}
+{"text": "copy", "expect": "grammar"}
+{"text": "paste", "expect": "grammar"}
+{"text": "undo", "expect": "grammar"}
+{"text": "save", "expect": "grammar"}
+{"text": "select all", "expect": "grammar"}
+{"text": "new tab", "expect": "grammar"}
+{"text": "refresh", "expect": "grammar"}
+{"text": "volume up", "expect": "grammar"}
+{"text": "mute", "expect": "grammar"}
+{"text": "take a screenshot", "expect": "grammar"}
+{"text": "lock the screen", "expect": "grammar"}
+{"text": "what can I click", "expect": "grammar:list_elements"}
+{"text": "where am I", "expect": "grammar:active_window"}
+{"text": "what apps are open", "expect": "grammar:list_apps"}
+{"text": "describe the screen", "expect": "grammar:describe_screen"}
+{"text": "read this", "expect": "grammar:read_selection"}
+{"text": "read the clipboard", "expect": "grammar:read_clipboard"}
+{"text": "stop", "expect": "grammar:stop"}
+{"text": "repeat that", "expect": "grammar:repeat"}
+{"text": "help", "expect": "grammar:help"}
+{"text": "speak slower", "expect": "grammar:set_voice"}
+{"text": "be brief", "expect": "grammar:set_voice"}
+{"text": "search for weather in Berlin", "expect": "grammar:web_search"}
+{"text": "remember that my manager is Dana", "expect": "grammar:remember"}
+{"text": "what is my manager's name", "expect": "grammar:recall"}
+{"text": "open notes and type hello", "expect": "grammar:open_app"}
+{"text": "open the drawing pad", "expect": "grammar:pad_open"}
+{"text": "explain how a CPU works", "expect": "grammar:explain"}
+{"text": "what is this", "expect": "grammar:explain_this"}
+{"text": "find files named budget", "expect": "grammar"}
+{"text": "click Save", "expect": "grammar:click_element"}
+{"text": "turn on dark mode", "expect": "grammar"}
+{"text": "öffne Notizen", "expect": "grammar:open_app"}
+{"text": "öffne den Rechner", "expect": "grammar:open_app"}
+{"text": "schließe Safari", "expect": "grammar:quit_app"}
+{"text": "tippe Hallo Welt", "expect": "grammar:type_text"}
+{"text": "drücke Enter", "expect": "grammar:press_keys"}
+{"text": "scrolle nach unten", "expect": "grammar"}
+{"text": "kopieren", "expect": "grammar"}
+{"text": "einfügen", "expect": "grammar"}
+{"text": "rückgängig", "expect": "grammar"}
+{"text": "lauter", "expect": "grammar"}
+{"text": "leiser", "expect": "grammar"}
+{"text": "stopp", "expect": "grammar:stop"}
+{"text": "wiederhole das", "expect": "grammar:repeat"}
+{"text": "hilfe", "expect": "grammar:help"}
+{"text": "sprich langsamer", "expect": "grammar:set_voice"}
+{"text": "was kann ich klicken", "expect": "grammar:list_elements"}
+{"text": "wo bin ich", "expect": "grammar:active_window"}
+{"text": "beschreibe den Bildschirm", "expect": "grammar:describe_screen"}
+{"text": "suche nach Wetter Berlin", "expect": "grammar:web_search"}
+{"text": "merk dir dass mein Chef Dana heißt", "expect": "grammar:remember"}
+{"text": "öffne Notizen und tippe Hallo", "expect": "grammar:open_app"}
+{"text": "klicke auf Speichern", "expect": "grammar:click_element"}
+{"text": "mach einen Screenshot", "expect": "grammar"}
+{"text": "bildschirm sperren", "expect": "grammar"}
+{"text": "file this receipt in my expense form", "expect": "planner"}
+{"text": "enter the receipt from my inbox into the expense form and save it", "expect": "planner"}
+{"text": "log yesterday's dinner receipt in expenses.csv", "expect": "planner"}
+{"text": "fill in the expense form with the trattoria receipt", "expect": "planner"}
+{"text": "trag den Beleg in mein Spesenformular ein", "expect": "planner"}
+{"text": "lege den Beleg ab und trag ihn in die Tabelle ein", "expect": "planner"}
+{"text": "reply to the last email from Dana saying I'll be late", "expect": "planner"}
+{"text": "move the window to the left half", "expect": "planner"}
+{"text": "find the cheapest flight to Munich next Friday", "expect": "planner"}
+{"text": "rename the file on my desktop to report final", "expect": "planner"}
+{"text": "what's the capital of Portugal", "expect": "chat"}
+{"text": "tell me a joke", "expect": "chat"}
+{"text": "how are you today", "expect": "chat"}
+{"text": "what is the difference between RAM and storage", "expect": "chat"}
+{"text": "wie spät ist es in Tokio", "expect": "chat"}
+{"text": "erzähl mir einen Witz", "expect": "chat"}

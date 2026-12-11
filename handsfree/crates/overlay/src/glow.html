@@ -1,0 +1,157 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  * { pointer-events: none; }
+  /* Calm colours while Handsfree is on but idle; brighter ones while busy. */
+  body, .idle { --c1:#60a5fa; --c2:#818cf8; --c3:#22d3ee; --speed: 14s; --glow: .5; }
+  .listening { --c1:#38bdf8; --c2:#22d3ee; --c3:#818cf8; --speed: 9s;  --glow: 1; }
+  .thinking  { --c1:#a78bfa; --c2:#f472b6; --c3:#60a5fa; --speed: 3s;  --glow: 1; }
+  .working   { --c1:#f472b6; --c2:#a78bfa; --c3:#34d399; --speed: 2s;  --glow: 1; }
+  .speaking  { --c1:#34d399; --c2:#22d3ee; --c3:#a3e635; --speed: 7s;  --glow: 1; }
+  .confirm   { --c1:#fbbf24; --c2:#f97316; --c3:#fde047; --speed: 4s;  --glow: 1; }
+
+  /* The screen-edge glow. */
+  /* Settings: --k scales every animation's duration, --i the glow's brightness. */
+  html { --k: 1; --i: 1; }
+  #g { position: fixed; inset: 0; opacity: calc(var(--glow) * var(--i)); transition: opacity .35s ease; }
+  #g::before {
+    content: ""; position: absolute; inset: 0; padding: 7px; border-radius: 14px;
+    background: conic-gradient(from var(--a, 0deg), var(--c1), var(--c2), var(--c3), var(--c1));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    filter: blur(6px);
+    animation: spin calc(var(--speed) * var(--k)) linear infinite;
+  }
+  #g::after {
+    content: ""; position: absolute; inset: 0;
+    box-shadow: inset 0 0 38px 10px var(--c2);
+    opacity: .55; animation: pulse calc(2.4s * var(--k)) ease-in-out infinite;
+  }
+  .off #g, .off #cur, .off #trail { opacity: 0; }
+
+  /* The cursor halo: a spinning gradient ring and soft light around the
+     pointer, with a trailing dot. It only draws; the real pointer is untouched. */
+  #cur, #trail { position: fixed; left: 0; top: 0; opacity: 0; transition: opacity .25s ease; will-change: transform; }
+  #cur.on, #trail.on { opacity: 1; }
+  #cur .halo {
+    position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--c2) 45%, transparent) 0%, transparent 68%);
+    animation: breathe calc(2.4s * var(--k)) ease-in-out infinite;
+  }
+  #cur .ring {
+    position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%;
+    padding: 2.5px; box-sizing: border-box;
+    background: conic-gradient(from var(--a, 0deg), var(--c1), var(--c2), var(--c3), var(--c1));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    filter: drop-shadow(0 0 6px var(--c2));
+    animation: spin calc(var(--speed) * var(--k)) linear infinite;
+    transition: transform .2s ease;
+  }
+  .thinking #cur .ring, .working #cur .ring { transform: scale(.82); }
+  .confirm #cur .ring { transform: scale(1.15); }
+  #trail .dot {
+    position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--c1); box-shadow: 0 0 12px 3px var(--c2); opacity: .8;
+  }
+  /* A ripple from the pointer each time the state changes. */
+  .ripple {
+    position: fixed; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+    border: 2px solid var(--c2); box-shadow: 0 0 14px var(--c2);
+    animation: ripple .7s ease-out forwards;
+  }
+
+  @property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  @keyframes spin { to { --a: 360deg; } }
+  @keyframes pulse { 50% { opacity: .25; } }
+  @keyframes breathe { 50% { transform: scale(1.18); opacity: .7; } }
+  @keyframes ripple { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    #g::before, #g::after, #cur .halo, #cur .ring { animation: none; }
+    #trail { display: none; }
+    .ripple { display: none; }
+  }
+  /* Animations turned off in settings: the same as reduced motion. */
+  html.still #g::before, html.still #g::after, html.still #cur .halo, html.still #cur .ring { animation: none; }
+  html.still #trail, html.still .ripple { display: none; }
+  /* The glowing arrow, drawn when it replaces the system pointer (macOS).
+     Its tip is exactly at the pointer's hot spot. */
+  #cur .arrow { position: absolute; left: -1px; top: -1px; width: 26px; height: 34px; display: none;
+    filter: drop-shadow(0 0 4px var(--c2)) drop-shadow(0 0 10px var(--c1)); }
+  html.main #cur .arrow { display: block; }
+  /* Cursor halo turned off in settings. */
+  html.nocursor #cur, html.nocursor #trail { display: none; }
+</style></head>
+<body class="idle">
+<div id="g"></div>
+<div id="trail"><div class="dot"></div></div>
+<div id="cur"><div class="halo"></div><div class="ring"></div>
+  <svg class="arrow" viewBox="0 0 26 34" aria-hidden="true">
+    <defs><linearGradient id="ag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--c1)"/><stop offset=".55" style="stop-color:var(--c2)"/><stop offset="1" style="stop-color:var(--c3)"/>
+    </linearGradient></defs>
+    <path d="M1.5 1.5 L1.5 27 L8 21 L12.5 31.5 L17 29.5 L12.6 19.4 L21.5 19.4 Z"
+      fill="url(#ag)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+  </svg></div>
+<script>
+  const body = document.body, cur = document.getElementById('cur'), trail = document.getElementById('trail');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let x = -1e4, y = -1e4, tx = -1e4, ty = -1e4, shown = false, raf = 0;
+  const root = document.documentElement;
+  const moving = () => !still.matches && !root.classList.contains('still');
+
+  // Called by the overlay with the look from settings: speed factor (above 1
+  // is slower), brightness 0.1 to 1, animations on, cursor halo on.
+  function setStyle(k, i, motion, cursor) {
+    root.style.setProperty('--k', k);
+    root.style.setProperty('--i', i);
+    root.classList.toggle('still', !motion);
+    root.classList.toggle('nocursor', !cursor);
+  }
+  if (root.dataset.style) {
+    const [k, i, m, c] = root.dataset.style.split(',');
+    setStyle(Number(k) || 1, Number(i) || 1, m !== 'false', c !== 'false');
+  }
+
+  // Called by the overlay with the agent's state.
+  function setState(s) {
+    s = s || 'idle';
+    if (body.className === s) return;
+    body.className = s;
+    if (shown && s !== 'off' && moving() && !root.classList.contains('nocursor')) {
+      const r = document.createElement('div');
+      r.className = 'ripple';
+      r.style.left = x + 'px'; r.style.top = y + 'px';
+      document.body.appendChild(r);
+      r.addEventListener('animationend', () => r.remove());
+    }
+  }
+
+  // Called by the overlay with the pointer in this screen's CSS pixels,
+  // or with nothing when the pointer is on another screen.
+  // `main`: the system arrow is hidden, so draw the glowing arrow.
+  function cursorAt(px, py, main) {
+    const on = px !== undefined;
+    if (on) root.classList.toggle('main', !!main);
+    if (on) {
+      if (!shown) { tx = px; ty = py; }
+      x = px; y = py;
+      cur.style.transform = `translate(${x}px, ${y}px)`;
+    }
+    if (on !== shown) {
+      shown = on;
+      cur.classList.toggle('on', on);
+      trail.classList.toggle('on', on);
+    }
+    if (on && !raf) raf = requestAnimationFrame(follow);
+  }
+
+  // The trailing dot eases after the pointer.
+  function follow() {
+    raf = 0;
+    tx += (x - tx) * .18; ty += (y - ty) * .18;
+    trail.style.transform = `translate(${tx}px, ${ty}px)`;
+    if (Math.abs(x - tx) + Math.abs(y - ty) > .5) raf = requestAnimationFrame(follow);
+  }
+</script></body></html>

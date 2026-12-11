@@ -1,0 +1,6 @@
+# GAIA reads only this list: models to use, in order of preference.
+# Gemma 4 26B-A4B runs on the Ryzen AI iGPU next to the NPU models Handsfree
+# keeps pinned; Qwen3.5 9B is the smaller fallback.
+models:
+  - Gemma-4-26B-A4B-it-GGUF
+  - Qwen3.5-9B-GGUF

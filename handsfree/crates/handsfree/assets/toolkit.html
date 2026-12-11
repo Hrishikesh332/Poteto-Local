@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Handsfree</title>
+<style>
+  :root {
+    --card: #ffffff; --text: #1c1a29; --muted: #8a87a0; --soft: #f2f1f7; --line: rgba(30, 20, 80, .08);
+    --ink: #1d1638;
+    /* the orb's colours; each state swaps them */
+    --c1: #7c6cff; --c2: #ff7ac6; --c3: #ffc46b; --speed: 9s; --glow: rgba(124, 108, 255, .55);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --card: #1d1b26; --text: #f3f1fb; --muted: #9c98b3; --soft: #2a2735; --line: rgba(255, 255, 255, .08); }
+  }
+  body[data-state="listening"] { --c1: #38bdf8; --c2: #6366f1; --c3: #22d3ee; --speed: 5s; --glow: rgba(56, 189, 248, .6); }
+  body[data-state="thinking"], body[data-state="working"] { --c1: #a855f7; --c2: #ec4899; --c3: #6366f1; --speed: 1.4s; --glow: rgba(168, 85, 247, .6); }
+  body[data-state="speaking"] { --c1: #34d399; --c2: #22d3ee; --c3: #a3e635; --speed: 4s; --glow: rgba(52, 211, 153, .6); }
+  body[data-state="confirm"] { --c1: #fbbf24; --c2: #f97316; --c3: #fb7185; --speed: 3s; --glow: rgba(249, 115, 22, .6); }
+
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body { font: 13.5px/1.4 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+         color: var(--text); -webkit-user-select: none; user-select: none; -webkit-font-smoothing: antialiased; }
+  #root { position: fixed; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; padding: 16px; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 2.5px solid var(--c1); outline-offset: 2px; }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  [hidden] { display: none !important; }
+
+  /* ---------- the orb ---------- */
+  .orb { width: 52px; height: 52px; border-radius: 50%; position: relative; touch-action: none;
+         box-shadow: 0 8px 18px -6px var(--glow), inset 0 0 0 1px rgba(255, 255, 255, .25);
+         transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), box-shadow .5s; animation: breathe calc(4.5s * var(--k, 1)) ease-in-out infinite; }
+  .orb:hover { transform: scale(1.08); }
+  .orb:active { transform: scale(.94); }
+  body.dragging .orb { transform: scale(1.12); cursor: grabbing; }
+  .skin { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+  .skin::before { content: ""; position: absolute; inset: -35%;
+         background: conic-gradient(var(--c1), var(--c2), var(--c3), var(--c1)); filter: blur(5px);
+         animation: spin calc(var(--speed) * var(--k, 1)) linear infinite; transition: background .6s; }
+  .skin::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+         background: radial-gradient(circle at 32% 24%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 40%),
+                     radial-gradient(circle at 70% 90%, rgba(0, 0, 0, .14), transparent 55%); }
+  .face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; padding-bottom: 2px; transition: transform .35s; }
+  .eye { width: 6px; height: 9px; border-radius: 4px; background: var(--ink); animation: blink 5.5s infinite; transition: width .25s, height .25s, border-radius .25s; }
+  .eye + .eye { animation-delay: .04s; }
+  /* listening: eyes open wide, rings ripple out */
+  body[data-state="listening"] .eye { width: 7px; height: 11px; }
+  body[data-state="listening"] .orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--c1); animation: ripple calc(1.6s * var(--k, 1)) ease-out infinite; }
+  /* thinking: eyes glance around */
+  body[data-state="thinking"] .face, body[data-state="working"] .face { animation: glance calc(2.2s * var(--k, 1)) ease-in-out infinite; }
+  /* speaking (and hover): happy eyes, a little bounce */
+  body[data-state="speaking"] .eye, .orb:hover .eye { width: 8px; height: 5px; background: transparent; border: 2.5px solid var(--ink); border-bottom: 0; border-radius: 8px 8px 0 0; animation: none; }
+  body[data-state="speaking"] .orb { animation: chatter .5s ease-in-out infinite; }
+  /* confirm: round surprised eyes, one wiggle */
+  body[data-state="confirm"] .eye { width: 8px; height: 8px; }
+  body[data-state="confirm"] .orb { animation: wiggle .6s ease-in-out 2; }
+  @keyframes spin { to { transform: rotate(1turn); } }
+  @keyframes breathe { 50% { transform: scale(1.035); } }
+  @keyframes blink { 0%, 44%, 48%, 100% { transform: scaleY(1); } 46% { transform: scaleY(.1); } }
+  @keyframes ripple { from { transform: scale(1); opacity: .8; } to { transform: scale(1.42); opacity: 0; } }
+  @keyframes glance { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, -2px); } 60% { transform: translate(3px, -2px); } }
+  @keyframes chatter { 50% { transform: scale(1.06); } }
+  @keyframes wiggle { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--card); border-radius: 22px; box-shadow: 0 10px 28px -10px rgba(20, 10, 60, .4), 0 0 0 1px var(--line);
+          transform-origin: bottom right; animation: pop .32s cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.9); } }
+
+  .bubble { max-width: 250px; padding: 10px 14px; border-radius: 18px 18px 6px 18px; }
+  .bubble .who { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .bubble .row { display: flex; gap: 6px; margin-top: 10px; }
+  .chip { padding: 7px 14px; border-radius: 12px; background: var(--soft); font-weight: 600; transition: transform .2s; }
+  .chip:hover { transform: translateY(-1px); }
+  .chip.go { background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; }
+
+  .menu { width: 304px; padding: 10px; border-radius: 24px; }
+  form { display: flex; align-items: center; gap: 6px; background: var(--soft); border-radius: 17px; padding: 5px 5px 5px 14px; }
+  input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: inherit; background: none; border: 0; outline: none; padding: 6px 0;
+          -webkit-user-select: text; user-select: text; }
+  input::placeholder { color: var(--muted); transition: opacity .3s; }
+  input.swap::placeholder { opacity: 0; }
+  input:focus-visible { outline: none; }  /* the whole bar shows focus instead */
+  form:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c1) 45%, transparent); }
+  .send { width: 32px; height: 32px; border-radius: 12px; display: grid; place-items: center; color: #fff; flex: none;
+          background: linear-gradient(135deg, var(--c1), var(--c2)); transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), opacity .2s; }
+  .send:disabled { opacity: .35; cursor: default; }
+  .send:not(:disabled):hover { transform: scale(1.08) rotate(-8deg); }
+  .send svg { width: 17px; height: 17px; stroke-width: 2.4; }
+
+  .tools { display: flex; justify-content: space-between; margin: 8px 0 2px; }
+  .tool { position: relative; width: 40px; height: 42px; border-radius: 14px; display: grid; place-items: center; color: var(--muted);
+          transition: background .2s, color .2s; }
+  .tool svg { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .tool:hover, .tool:focus-visible, .tool[aria-pressed="true"] { color: var(--tint); background: color-mix(in srgb, var(--tint) 14%, transparent); }
+  .tool:hover svg { transform: translateY(-2px) rotate(var(--turn, 0deg)) scale(1.08); }
+  .tool[aria-disabled="true"] { opacity: .4; }
+  .tool[aria-disabled="true"]:hover svg { transform: none; }
+  .tool.armed { color: #fff; background: #ef4444; }
+  /* tooltips */
+  .tool::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translate(-50%, 4px);
+          white-space: nowrap; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 8px; background: var(--text); color: var(--card);
+          opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+  .tool:hover::after, .tool:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+  .tool:first-child::after { left: 0; transform: translate(0, 4px); }
+  .tool:first-child:hover::after, .tool:first-child:focus-visible::after { transform: translate(0, 0); }
+  .tool:last-child::after { left: auto; right: 0; transform: translate(0, 4px); }
+  .tool:last-child:hover::after, .tool:last-child:focus-visible::after { transform: translate(0, 0); }
+
+  .foot { display: flex; align-items: center; gap: 7px; padding: 6px 6px 2px 8px; font-size: 12px; color: var(--muted); min-height: 20px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c1); flex: none; transition: background .4s; }
+  #status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .listen { display: flex; align-items: center; gap: 6px; flex: none; }
+  .switch { width: 30px; height: 18px; border-radius: 9px; background: color-mix(in srgb, var(--muted) 45%, transparent); position: relative; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: left .25s cubic-bezier(.34, 1.56, .64, 1); }
+  .switch[aria-checked="true"] { background: var(--c1); }
+  .switch[aria-checked="true"]::after { left: 14px; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  /* Animations turned off in settings. */
+  html.still *, html.still *::before, html.still *::after { animation: none !important; }
+</style>
+</head>
+<body data-state="idle">
+<div id="root">
+  <div id="bubble" class="card bubble" role="status" aria-live="polite" hidden></div>
+
+  <div id="menu" class="card menu" role="dialog" aria-label="Handsfree" hidden>
+    <form id="ask" autocomplete="off">
+      <input id="cmd" aria-label="Type a command" placeholder="Ask me anything…">
+      <button class="send" id="send" type="submit" aria-label="Run" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg>
+      </button>
+    </form>
+    <div class="tools">
+      <button class="tool" id="talk" data-tip="Talk" aria-label="Talk" aria-pressed="false" style="--tint:#3b82f6">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button class="tool" id="stop" data-tip="Stop" aria-label="Stop" style="--tint:#ef4444" hidden>
+        <svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="3"/></svg>
+      </button>
+      <button class="tool" id="explain" data-tip="Explain this" aria-label="Explain this" style="--tint:#a855f7; --turn:12deg">
+        <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>
+      </button>
+      <button class="tool" id="display" data-tip="Display" aria-label="Open the display" style="--tint:#ec4899; --turn:-6deg">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M7 13.5c1.5-3 3-3 4.2-1s2.6 2 5.8-2.5"/></svg>
+      </button>
+      <button class="tool" id="babycam" data-tip="Baby cam" aria-label="Open the baby cam" style="--tint:#0ea5e9; --turn:-4deg">
+        <svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="3"/><path d="M16 11l5-3v8l-5-3"/><circle cx="9.5" cy="12" r="2"/></svg>
+      </button>
+      <button class="tool" id="settings" data-tip="Settings" aria-label="Settings" style="--tint:#14b8a6; --turn:45deg">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+      <button class="tool" id="quit" data-tip="Turn off" aria-label="Turn off" style="--tint:#ef4444">
+        <svg viewBox="0 0 24 24"><path d="M12 3.5v7.5"/><path d="M6.6 7a7.5 7.5 0 1 0 10.8 0"/></svg>
+      </button>
+    </div>
+    <div class="foot">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="status" role="status" aria-live="polite">Ready</span>
+      <span class="listen" id="listen-wrap" hidden>
+        <span id="listen-label">Always listen</span>
+        <button class="switch" id="listen" role="switch" aria-checked="false" aria-labelledby="listen-label"></button>
+      </span>
+    </div>
+  </div>
+
+  <button class="orb" id="orb" aria-expanded="false" aria-controls="menu" aria-label="Handsfree. Open menu" title="Handsfree · drag to move">
+    <span class="skin" aria-hidden="true"></span>
+    <span class="face" aria-hidden="true"><i class="eye"></i><i class="eye"></i></span>
+  </button>
+</div>
+
+<script>
+const T = new URLSearchParams(location.search).get('t') || '';
+const H = {'Content-Type': 'application/json', 'x-handsfree-token': T};
+const $ = (s) => document.getElementById(s);
+const post = (p, body) => fetch(p, {method: 'POST', headers: H, body: body ? JSON.stringify(body) : undefined});
+// Messages to the native window (wry defines window.ipc; never redeclare it).
+const native = (m) => { try { window.ipc && window.ipc.postMessage(m); } catch (e) {} };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const WORDS = {idle: 'Ready', listening: 'Listening…', thinking: 'Thinking…', working: 'On it…', speaking: 'Talking…', confirm: 'Needs your OK'};
+const IDEAS = ['Ask me anything…', 'Try “how’s the baby?”', 'Try “draw how a rainbow forms”', 'Try “open notes and type hello”',
+               'Try “what can I click”', 'Try “explain this”', 'Try “search for pasta recipes”'];
+let menuOpen = false, mic = false, listening = false, state = 'idle', confirming = false, quitArmed = false;
+let bubbleTimer = null, footTimer = null;
+
+// Keep the native window exactly as big as what is shown.
+// (No requestAnimationFrame: WebKit pauses it in windows it thinks are hidden.)
+let lastSize = '';
+function fit() {
+  const r = $('root').getBoundingClientRect();
+  const size = `size ${Math.ceil(r.width)} ${Math.ceil(r.height)}`;
+  if (size !== lastSize) { lastSize = size; native(size); }
+}
+
+// ----- the orb: click opens the menu, drag moves it -----
+const orb = $('orb');
+let press = null, dragged = false;
+orb.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  press = {x: e.screenX, y: e.screenY, moving: false};
+  orb.setPointerCapture(e.pointerId);
+});
+orb.addEventListener('pointermove', (e) => {
+  if (!press) return;
+  const dx = Math.round(e.screenX - press.x), dy = Math.round(e.screenY - press.y);
+  if (!press.moving && Math.hypot(dx, dy) > 4) { press.moving = true; native('dragstart'); document.body.classList.add('dragging'); }
+  if (press.moving) native(`drag ${dx} ${dy}`);
+});
+const endPress = () => {
+  if (press && press.moving) { native('dragend'); dragged = true; document.body.classList.remove('dragging'); }
+  press = null;
+};
+orb.addEventListener('pointerup', endPress);
+orb.addEventListener('pointercancel', endPress);
+orb.addEventListener('click', () => { if (dragged) { dragged = false; return; } setMenu(!menuOpen); });
+
+function setMenu(v) {
+  menuOpen = v; $('menu').hidden = !v;
+  orb.setAttribute('aria-expanded', v);
+  orb.setAttribute('aria-label', v ? 'Handsfree. Close menu' : 'Handsfree. Open menu');
+  if (v) {
+    if (!confirming) $('bubble').hidden = true;
+    native('focus');
+    setTimeout(() => $('cmd').focus(), 60);
+  } else {
+    disarmQuit();
+  }
+  fit();
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) { setMenu(false); orb.focus(); } });
+
+// ----- state -----
+function setState(s) {
+  state = s; document.body.dataset.state = s;
+  if (!footTimer) $('status').textContent = WORDS[s] || s;
+  const busy = s === 'thinking' || s === 'working' || s === 'speaking' || s === 'confirm';
+  $('talk').hidden = busy; $('stop').hidden = !busy;
+  $('talk').setAttribute('aria-pressed', s === 'listening');
+}
+function foot(text) {
+  $('status').textContent = text; $('status').title = text;
+  clearTimeout(footTimer);
+  footTimer = setTimeout(() => { footTimer = null; $('status').textContent = WORDS[state] || state; $('status').title = ''; }, 8000);
+}
+function bubble(html, sticky) {
+  const b = $('bubble'); b.innerHTML = html; b.hidden = false;
+  b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  fit();
+  clearTimeout(bubbleTimer);
+  if (!sticky) bubbleTimer = setTimeout(hideBubble, 7000);
+}
+function hideBubble() { if (confirming) return; $('bubble').hidden = true; fit(); }
+$('bubble').addEventListener('click', (e) => { if (!e.target.closest('button')) hideBubble(); });
+function tell(text, who) {
+  if (!menuOpen && !confirming) bubble((who ? `<span class="who">${esc(who)}</span>` : '') + esc(text));
+  else foot(text);
+}
+
+// ----- the menu -----
+const cmd = $('cmd');
+cmd.addEventListener('input', () => { $('send').disabled = !cmd.value.trim(); });
+$('ask').onsubmit = (e) => {
+  e.preventDefault();
+  const v = cmd.value.trim(); if (!v) return;
+  post('/api/say', {text: v}); cmd.value = ''; $('send').disabled = true;
+  setMenu(false);  // tuck away: the orb shows progress, the answer pops up above it
+};
+let idea = 0;
+setInterval(() => {
+  if (cmd.value) return;
+  cmd.classList.add('swap');
+  setTimeout(() => { idea = (idea + 1) % IDEAS.length; cmd.placeholder = IDEAS[idea]; cmd.classList.remove('swap'); }, 300);
+}, 4000);
+
+$('talk').onclick = async () => {
+  if (!mic) { foot('Voice needs a speech model in Lemonade. Type instead.'); return; }
+  const r = await post('/api/talk'); if (!r.ok) foot(await r.text()); else setMenu(false);
+};
+$('stop').onclick = () => post('/api/stop');
+$('explain').onclick = () => { post('/api/say', {text: 'explain this'}); setMenu(false); };
+$('display').onclick = () => { post('/api/show/display'); setMenu(false); };
+$('settings').onclick = () => { post('/api/show/settings'); setMenu(false); };
+// Opening the baby cam page starts the live feed and the vision model watching it.
+$('babycam').onclick = () => { post('/api/show/babycam'); setMenu(false); };
+function disarmQuit() { quitArmed = false; $('quit').classList.remove('armed'); $('quit').dataset.tip = 'Turn off'; }
+$('quit').onclick = () => {
+  if (quitArmed) { post('/api/quit'); return; }
+  quitArmed = true; $('quit').classList.add('armed'); $('quit').dataset.tip = 'Click again to turn off';
+  setTimeout(disarmQuit, 3500);
+};
+$('listen').onclick = async () => {
+  const r = await post('/api/listen', {on: !listening});
+  if (r.ok) setListening((await r.json()).listening); else foot(await r.text());
+};
+function setListening(on) { listening = on; $('listen').setAttribute('aria-checked', on); }
+
+// ----- confirmations -----
+function confirmBubble(e) {
+  confirming = true;
+  bubble(`<span class="who">${e.needs_key ? 'Click to confirm' : 'Should I?'}</span>${esc(e.prompt.replace(/ (Press Enter|Say confirm).*$/, ''))}
+    <div class="row"><button class="chip go" id="yes">Do it</button><button class="chip" id="no">Cancel</button></div>`, true);
+  $('yes').onclick = () => post('/api/confirm', {yes: true});
+  $('no').onclick = () => post('/api/confirm', {yes: false});
+  native('focus'); $('yes').focus();
+}
+
+// ----- live events -----
+function connect() {
+  const es = new EventSource('/events?t=' + encodeURIComponent(T));
+  es.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    if (e.type === 'state') setState(e.state);
+    else if (e.type === 'say') tell(e.text);
+    else if (e.type === 'heard') foot('“' + e.text + '”');
+    else if (e.type === 'action' && !e.ok) tell(e.result, `Couldn't ${e.tool.replace(/_/g, ' ')}`);
+    else if (e.type === 'confirm') confirmBubble(e);
+    else if (e.type === 'confirm_done') { confirming = false; $('bubble').hidden = true; fit(); }
+    else if (e.type === 'config') loadStatus();
+  };
+  es.onopen = loadStatus;
+}
+async function loadStatus() {
+  try {
+    const s = await (await fetch('/api/status', {headers: H})).json();
+    mic = !!s.mic; setListening(!!s.listening);
+    document.documentElement.classList.toggle('still', s.animations === false);
+    document.documentElement.style.setProperty('--k', s.animation_speed || 1);
+    $('listen-wrap').hidden = !mic;
+    $('talk').setAttribute('aria-disabled', !mic);
+    $('talk').dataset.tip = mic ? 'Talk' : 'Talk (needs Lemonade)';
+    if (!s.backend.flavor) WORDS.idle = 'Ready · simple commands';
+    if (!footTimer) $('status').textContent = WORDS[state];
+  } catch (e) {}
+}
+connect(); fit();
+</script>
+</body>
+</html>

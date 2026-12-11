@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handsfree baby cam</title>
+<style>
+  :root {
+    --bg: #ffffff; --soft: #f6f7f9; --line: #eceef2; --ink: #111827; --ink2: #374151; --muted: #6b7280; --faint: #9ca3af;
+    --safe: #16a34a; --low: #2563eb; --med: #d97706; --high: #dc2626;
+    --low-bg: #eff6ff; --med-bg: #fffbeb; --high-bg: #fef2f2;
+    --fs: 14px; --radius: 18px;
+  }
+  body.large { --fs: 18px; }
+  body.contrast { --soft: #fff; --line: #000; --ink: #000; --ink2: #000; --muted: #000; --faint: #000; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: var(--fs)/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { display: grid; grid-template-rows: auto 1fr; height: 100vh; overflow: hidden; }
+  button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; transition: background .15s, border-color .15s; }
+  button:hover { background: var(--soft); }
+  button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.primary:hover { background: #000; }
+  button.toggle[aria-pressed="false"] { color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ----- header ----- */
+  header { display: flex; align-items: center; gap: 12px; padding: 16px 28px; border-bottom: 1px solid var(--line); }
+  .title h1 { margin: 0; font-size: 1.2em; font-weight: 650; letter-spacing: -.01em; }
+  .title .sub { color: var(--muted); font-size: .9em; }
+  header .grow { flex: 1; }
+  #model { color: var(--faint); font-size: .85em; margin-right: 6px; }
+
+  /* ----- layout ----- */
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; overflow-y: auto; } aside { border-left: 0 !important; border-top: 1px solid var(--line); } #model { display: none; } }
+  .left { display: flex; flex-direction: column; gap: 14px; padding: 24px 28px; min-height: 0; }
+
+  /* ----- the video ----- */
+  #stage { position: relative; width: 100%; max-height: calc(100vh - 200px); aspect-ratio: 16 / 9; margin: 0 auto; border-radius: var(--radius); overflow: hidden; background: #0d0f12;
+           box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 12px 32px rgba(16,24,40,.08); outline: 3px solid transparent; outline-offset: 3px; transition: outline-color .3s; }
+  #stage.med { outline-color: var(--med); }
+  #stage.high { outline-color: var(--high); }
+  #stage #cam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pill { position: absolute; display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; font-size: .82em; font-weight: 550;
+          color: var(--ink); background: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; }
+  .pill.tl { top: 14px; left: 14px; } .pill.bl { bottom: 14px; left: 14px; }
+  .livedot { width: 7px; height: 7px; border-radius: 50%; background: var(--high); animation: ping 1.6s infinite; }
+  .off .livedot { background: var(--faint); animation: none; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,.45); } 70% { box-shadow: 0 0 0 7px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
+  #toast { position: absolute; top: 14px; left: 50%; transform: translate(-50%, -8px); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
+           display: inline-flex; align-items: center; gap: 8px; padding: 8px 15px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 600; font-size: .92em;
+           box-shadow: 0 8px 24px rgba(16,24,40,.18); max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  #toast .d { width: 8px; height: 8px; border-radius: 50%; background: var(--high); flex: none; }
+  #toast.med .d { background: var(--med); }
+  #nofeed { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 32px; background: var(--soft); color: var(--muted); }
+  #nofeed.on { display: flex; }
+
+  /* ----- under the video ----- */
+  .strip { display: flex; align-items: center; gap: 12px; color: var(--faint); font-size: .8em; }
+  #tl { flex: 1; display: flex; gap: 3px; height: 18px; align-items: flex-end; overflow: hidden; }
+  #tl i { flex: 0 0 6px; height: 6px; border-radius: 3px; background: #e5e7eb; cursor: pointer; }
+  #tl i.low { background: #bfdbfe; } #tl i.medium { background: var(--med); height: 12px; } #tl i.high { background: var(--high); height: 18px; } #tl i.err { background: #f3f4f6; }
+  #tl i.held { box-shadow: inset 0 0 0 1.5px var(--med); }
+  #caption { color: var(--ink2); min-height: 1.5em; }
+  #caption:empty::before { content: "Say “how’s the baby?” or “is the baby okay?” any time."; color: var(--faint); }
+
+  /* ----- side panel ----- */
+  aside { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  section { padding: 22px 24px; }
+  section + section { border-top: 1px solid var(--line); }
+  .label { font-size: .78em; font-weight: 600; color: var(--faint); margin: 0 0 10px; }
+  #status { display: flex; align-items: center; gap: 10px; }
+  #status .d { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); flex: none; }
+  #status.none .d { background: var(--safe); } #status.low .d { background: var(--low); } #status.medium .d { background: var(--med); }
+  #status.high .d { background: var(--high); animation: ping 1.2s infinite; }
+  #lvl { font-size: 1.6em; font-weight: 650; letter-spacing: -.02em; }
+  #why { color: var(--muted); margin-top: 2px; font-size: .92em; }
+  #summary { color: var(--ink2); margin: 12px 0 0; }
+  #summary:empty { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chips:empty { display: none; }
+  .chip { font-size: .8em; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--ink2); }
+  .chip.high { background: var(--high-bg); color: var(--high); } .chip.medium { background: var(--med-bg); color: var(--med); } .chip.low { background: var(--low-bg); color: var(--low); }
+  #aiview { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 644 / 364; background: var(--soft); cursor: zoom-in; }
+  #aiview img, #aiview canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #aiview img:not([src]) { display: none; }
+  #aitag { margin-top: 8px; color: var(--faint); font-size: .8em; }
+  #activity { flex: 1; overflow-y: auto; min-height: 120px; }
+  #events { list-style: none; margin: 0; padding: 0; }
+  #events li { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: start; padding: 9px 8px; margin: 0 -8px; border-radius: 10px; cursor: pointer; }
+  #events li:hover { background: var(--soft); }
+  #events li .d { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--faint); }
+  #events li.high .d { background: var(--high); } #events li.medium .d { background: var(--med); }
+  #events li .x { color: var(--ink2); }
+  #events li .t { color: var(--faint); font-size: .8em; margin-top: 1px; }
+  #events li img { width: 52px; height: 30px; object-fit: cover; border-radius: 6px; background: var(--soft); margin-top: 3px; }
+  #events li.empty { display: block; color: var(--faint); cursor: default; padding: 0; margin: 0; }
+  #events li.empty:hover { background: none; }
+
+  /* ----- frame inspector ----- */
+  dialog { border: 0; border-radius: 20px; padding: 20px; width: min(920px, 94vw); box-shadow: 0 24px 64px rgba(16,24,40,.25); color: var(--ink); background: #fff; }
+  dialog::backdrop { background: rgba(17,24,39,.35); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  #insp { position: relative; aspect-ratio: 644 / 364; border-radius: 12px; overflow: hidden; background: var(--soft); }
+  #insp img, #insp canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #inspText { margin: 14px 2px 0; color: var(--ink2); }
+  .sr { position: absolute; left: -9999px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1 id="camname">Nursery</h1>
+    <div class="sub" id="sub">Connecting…</div>
+  </div>
+  <div class="grow"></div>
+  <div id="model" aria-label="Vision model"></div>
+  <button id="listen" class="toggle" aria-pressed="false" title="Hear the room">Listen</button>
+  <button id="watch" class="toggle" aria-pressed="true" title="Let the vision model watch the feed">Watching</button>
+  <button id="ask" class="primary" title="Ask the assistant how the baby is">How’s the baby?</button>
+</header>
+
+<main>
+  <div class="left">
+    <div id="stage" aria-label="Live baby cam video">
+      <img id="cam" alt="">
+      <audio id="v" loop preload="none"></audio>
+      <canvas id="boxes" aria-hidden="true"></canvas>
+      <span class="pill tl off" id="livepill"><span class="livedot"></span><span>Live</span><span class="num" id="clock"></span></span>
+      <span class="pill bl num" id="aipill" hidden></span>
+      <div id="toast" role="alert"><span class="d"></span><span id="toastText"></span></div>
+      <div id="nofeed"><div id="nofeedText">Starting the camera…</div></div>
+    </div>
+    <div class="strip"><span>Risk</span><div id="tl" aria-hidden="true"></div><span class="num" id="tlnote"></span></div>
+    <div id="caption" role="status" aria-live="polite"></div>
+  </div>
+
+  <aside>
+    <section aria-labelledby="nowl">
+      <p class="label" id="nowl">Right now</p>
+      <div id="status" class="wait"><span class="d" aria-hidden="true"></span><div id="lvl">Looking…</div></div>
+      <div id="why">The vision model is getting ready</div>
+      <p id="summary" aria-live="polite"></p>
+      <div class="chips" id="chips"></div>
+    </section>
+    <section aria-labelledby="lastl">
+      <p class="label" id="lastl">What the model saw</p>
+      <div id="aiview" role="button" tabindex="0" aria-label="Open the analysed frame" title="The exact frame the model looked at">
+        <img id="aiimg" alt=""><canvas id="aicv"></canvas>
+      </div>
+      <div id="aitag" class="num">No look yet</div>
+    </section>
+    <section id="activity" aria-labelledby="actl">
+      <p class="label" id="actl">Activity</p>
+      <ol id="events"><li class="empty">Nothing flagged yet.</li></ol>
+    </section>
+  </aside>
+</main>
+
+<dialog id="dlg" aria-label="Analysed frame">
+  <div id="insp"><img id="inspImg" alt=""><canvas id="inspCv"></canvas></div>
+  <div id="inspText"></div>
+  <form method="dialog" style="text-align:right;margin-top:14px"><button>Close</button></form>
+</dialog>
+<div id="alertsr" class="sr" aria-live="assertive"></div>
+
+<script>
+const T = new URLSearchParams(location.search).get('t') || '';
+const H = {'Content-Type': 'application/json', 'x-handsfree-token': T};
+const $ = (s) => document.querySelector(s);
+const q = (p) => p + (p.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(T);
+const api = (p, body) => fetch(p, {method: 'POST', headers: H, body: JSON.stringify(body)});
+const v = $('#v');
+const LEVEL = { none: ['All calm', 'Nothing risky in view'], low: ['Keep an eye', 'Nothing dangerous'], medium: ['Needs attention', ''], high: ['Alert', ''] };
+const RANK = {none: 0, low: 1, medium: 2, high: 3};
+const COLOR = {none: '#16a34a', low: '#2563eb', medium: '#d97706', high: '#dc2626'};
+let st = {feed: null, history: [], alerts: [], watching: false, model: '', server: ''};
+let latest = null, arrived = 0, syncAt = 0, syncPos = 0, audioCtx = null;
+
+// ----- the live picture: an MJPEG stream from the live moment, like a
+// network baby monitor. No autoplay rules; it reconnects if it drops. -----
+const cam = $('#cam');
+let camOk = false, camRetry = 0;
+function startCam() {
+  if (!st.feed) return;
+  cam.src = q('/babycam/live') + '&n=' + Date.now();
+  clearTimeout(camRetry);
+  // A multipart image has no reliable "playing" event: check for a picture.
+  camRetry = setTimeout(() => {
+    const ok = cam.naturalWidth > 0;
+    if (ok !== camOk) { camOk = ok; api('/api/babycam/playing', {on: ok, why: ok ? '' : 'no picture from the live stream after 4 s'}); }
+    $('#livepill').classList.toggle('off', !ok);
+    if (!ok) startCam();
+  }, 4000);
+}
+cam.addEventListener('error', () => {
+  camOk = false; $('#livepill').classList.add('off');
+  api('/api/babycam/playing', {on: false, why: 'live stream error; reconnecting'});
+  clearTimeout(camRetry); camRetry = setTimeout(startCam, 2000);
+});
+
+// ----- room audio (Listen): the feed's sound, from the same live moment -----
+function livePos() { return st.feed ? (syncPos + (performance.now() - syncAt) / 1000) % st.feed.duration : 0; }
+function resync(force) {
+  if (!st.feed || v.paused || !isFinite(v.duration) || !v.duration) return;
+  const want = livePos();
+  let drift = Math.abs(v.currentTime - want);
+  drift = Math.min(drift, st.feed.duration - drift);
+  if (force || drift > 0.6) v.currentTime = want;
+}
+const pad2 = (n) => String(n).padStart(2, '0');
+const hms = (ms) => { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; };
+const hm = (ms) => { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const ago = (ms) => { const s = Math.max(0, (Date.now() - ms) / 1000); return s < 60 ? `${Math.round(s)} s ago` : `${Math.round(s / 60)} min ago`; };
+const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
+
+// ----- boxes -----
+const RISKY = /climb|hanging|over the|on (?:the )?(?:crib )?rail|floor|out of|outside|fall/i;
+const boxColor = (label, level) => RISKY.test(label || '') ? (RANK[level] >= 3 ? COLOR.high : COLOR.medium) : '#ffffff';
+function fitRect(w, h, vw, vh) { const s = Math.min(w / vw, h / vh); return {x: (w - vw * s) / 2, y: (h - vh * s) / 2, w: vw * s, h: vh * s}; }
+function roundRect(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawBoxes(cv, a, alpha, note, stale) {
+  const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, r.width, r.height);
+  if (!a || alpha <= 0) return;
+  const f = fitRect(r.width, r.height, (st.feed && st.feed.width) || 644, (st.feed && st.feed.height) || 364);
+  const fs = Math.max(10, Math.min(13, r.width / 60));
+  g.globalAlpha = alpha;
+  g.font = `600 ${fs}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+  const placed = [];  // label rectangles already drawn, so labels never overlap
+  for (const c of a.children || []) {
+    if (!c.box) continue;
+    const [x1, y1, x2, y2] = c.box;
+    const x = f.x + x1 * f.w, y = f.y + y1 * f.h, w = (x2 - x1) * f.w, h = (y2 - y1) * f.h;
+    const col = boxColor(c.label, a.level);
+    g.setLineDash(stale ? [6, 5] : []);
+    g.lineWidth = 2; g.strokeStyle = col; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 6;
+    roundRect(g, x, y, w, h, 10); g.stroke();
+    g.shadowBlur = 0; g.setLineDash([]);
+    // The label: a white chip with a coloured dot.
+    const text = cap(c.label || 'child') + (note ? ` · ${note}` : '');
+    const tw = g.measureText(text).width + 26, th = fs + 10;
+    let ty = y - th - 6 < f.y ? y + 6 : y - th - 6;
+    const tx = Math.max(f.x + 4, Math.min(x, f.x + f.w - tw - 4));
+    while (placed.some(p => tx < p.x + p.w && tx + tw > p.x && ty < p.y + p.h && ty + th > p.y)) ty += th + 4;
+    placed.push({x: tx, y: ty, w: tw, h: th});
+    g.fillStyle = 'rgba(255,255,255,.95)'; roundRect(g, tx, ty, tw, th, th / 2); g.fill();
+    g.fillStyle = col === '#ffffff' ? COLOR.none : col; g.beginPath(); g.arc(tx + 11, ty + th / 2, 3.5, 0, 7); g.fill();
+    g.fillStyle = '#111827'; g.fillText(text, tx + 19, ty + th / 2 + fs * .36);
+  }
+  g.globalAlpha = 1;
+}
+// Each new result's boxes show for a few seconds after they arrive, then fade.
+// They describe the frame the model looked at, some seconds ago: the label
+// says how long ago, and boxes older than 4 s are dashed.
+function tick() {
+  const a = latest;
+  let alpha = 0, note = '', stale = false;
+  if (a && !a.error && arrived) {
+    const shown = (performance.now() - arrived) / 1000, age = (Date.now() - a.at_ms) / 1000;
+    alpha = shown < 3 ? 1 : Math.max(0, 1 - (shown - 3) / 1.5);
+    note = `${age.toFixed(1)} s ago`; stale = age > 4;
+  }
+  drawBoxes($('#boxes'), a, st.watching ? alpha : 0, note, stale);
+  $('#clock').textContent = hms(Date.now());
+  if (latest) $('#aitag').textContent = `Look ${latest.seq} · ${ago(latest.at_ms)} · ${(latest.latency_ms / 1000).toFixed(1)} s to analyse`;
+  requestAnimationFrame(tick);
+}
+
+// ----- the panel -----
+function showAnalysis(a, fromHistory) {
+  latest = a; arrived = fromHistory ? 0 : performance.now();
+  // A risk seen in the last few seconds is held, so one calm frame can't hide it.
+  const held = a.held && RANK[a.held.level] > RANK[a.level] ? a.held : null;
+  const eff = held ? held.level : a.level;
+  const [word, why] = LEVEL[eff] || LEVEL.none;
+  $('#status').className = a.error ? 'wait' : eff;
+  $('#lvl').textContent = a.error ? 'Couldn’t read that look' : word;
+  const worst = (a.triggers || []).filter(t => RANK[t.level] >= 2).map(t => t.text);
+  $('#why').textContent = a.error ? a.error
+    : worst.length ? cap(worst.join(' · '))
+    : held ? `${cap(held.text)} ${Math.max(1, Math.round((a.at_ms - held.at_ms) / 1000))} s ago`
+    : why;
+  $('#summary').textContent = a.summary || '';
+  const chips = $('#chips'); chips.innerHTML = '';
+  for (const t of a.triggers || []) { const s = document.createElement('span'); s.className = 'chip ' + t.level; s.textContent = cap(t.text); chips.appendChild(s); }
+  $('#stage').className = eff === 'high' ? 'high' : eff === 'medium' ? 'med' : '';
+  const img = $('#aiimg');
+  img.onload = () => drawBoxes($('#aicv'), a, 1, '', false);
+  img.src = q('/api/babycam/frame/' + a.seq);
+  const ai = $('#aipill'); ai.hidden = false; ai.textContent = `AI · ${(a.latency_ms / 1000).toFixed(1)} s per look`;
+  if (!fromHistory) addTick(a);
+}
+function addTick(a) {
+  const tl = $('#tl'), i = document.createElement('i');
+  i.className = a.error ? 'err' : a.level;
+  if (a.held && RANK[a.held.level] > RANK[a.level]) i.classList.add('held');
+  i.title = `${hms(a.at_ms)} · ${a.error || a.summary || a.level}`;
+  i.onclick = () => inspect(a);
+  tl.appendChild(i);
+  while (tl.children.length > 140) tl.removeChild(tl.firstChild);
+  const n = st.history.length; $('#tlnote').textContent = `${n} look${n === 1 ? '' : 's'}`;
+}
+function logItem(kind, at_ms, seq, text, a) {
+  const ol = $('#events'), empty = ol.querySelector('.empty'); if (empty) empty.remove();
+  const li = document.createElement('li'); li.className = kind; li.tabIndex = 0;
+  li.innerHTML = '<span class="d"></span><div><div class="x"></div><div class="t num"></div></div>';
+  li.querySelector('.x').textContent = text;
+  li.querySelector('.t').textContent = hms(at_ms) + (seq ? ` · look ${seq}` : '');
+  if (seq) { const img = document.createElement('img'); img.alt = ''; img.src = q('/api/babycam/frame/' + seq); img.onerror = () => img.remove(); li.appendChild(img); }
+  const open = () => { const h = a || st.history.find(x => x.seq === seq); if (h) inspect(h); };
+  li.onclick = open; li.onkeydown = (e) => { if (e.key === 'Enter') open(); };
+  ol.prepend(li);
+  while (ol.children.length > 60) ol.removeChild(ol.lastChild);
+}
+function alertNow(al, quiet) {
+  const a = st.history.find(x => x.seq === al.seq);
+  logItem(al.level, al.at_ms, al.seq, cap(al.text), a);
+  if (quiet) return;
+  $('#toast').className = 'on' + (al.level === 'high' ? '' : ' med');
+  $('#toastText').textContent = cap(al.text);
+  clearTimeout(alertNow.t); alertNow.t = setTimeout(() => $('#toast').className = '', 6000);
+  $('#alertsr').textContent = 'Baby cam ' + (al.level === 'high' ? 'alert: ' : 'warning: ') + al.text;
+  chime(al.level === 'high');
+}
+function chime(urgent) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    (urgent ? [880, 660, 880] : [660, 880]).forEach((f, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t0 = audioCtx.currentTime + i * 0.18;
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.15, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      o.connect(g).connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.17);
+    });
+  } catch (e) {}
+}
+function inspect(a) {
+  $('#inspImg').onload = () => drawBoxes($('#inspCv'), a, 1, '', false);
+  $('#inspImg').src = q('/api/babycam/frame/' + a.seq);
+  const trig = (a.triggers || []).map(t => `${t.text} (${t.level})`).join(', ');
+  $('#inspText').textContent = `${hms(a.at_ms)} · look ${a.seq} · ${(a.latency_ms / 1000).toFixed(1)} s — ${a.error || a.summary || ''}${trig ? ' · ' + trig : ''}`;
+  $('#dlg').showModal();
+  requestAnimationFrame(() => drawBoxes($('#inspCv'), a, 1, '', false));
+}
+function setWatching(on, model) {
+  st.watching = on;
+  if (model) st.model = model;
+  $('#watch').setAttribute('aria-pressed', String(on));
+  $('#watch').textContent = on ? 'Watching' : 'Paused';
+  $('#model').textContent = st.model ? `${st.model}${st.server ? ' · ' + st.server : ''}` : '';
+}
+
+// ----- start -----
+async function load() {
+  let s;
+  try { s = await (await fetch('/api/babycam', {headers: H})).json(); } catch (e) { $('#sub').textContent = 'Can’t reach Handsfree'; return; }
+  if (!s.feed && !s.watching) {
+    const r = await api('/api/babycam/watch', {on: true});
+    if (!r.ok) {
+      $('#nofeed').classList.add('on'); $('#nofeedText').textContent = await r.text();
+      $('#sub').textContent = 'Camera off'; st.model = s.model; st.server = s.server; setWatching(false);
+      return;
+    }
+    s = await (await fetch('/api/babycam', {headers: H})).json();
+  }
+  st = {...st, ...s};
+  $('#camname').textContent = s.camera || 'Nursery';
+  if (s.feed) {
+    syncPos = s.feed.position; syncAt = performance.now();
+    $('#sub').textContent = `Live since ${hm(s.started_ms)} · on this computer only`;
+    startCam();
+  }
+  setWatching(s.watching, s.model);
+  for (const a of s.history || []) addTick(a);
+  for (const al of s.alerts || []) alertNow(al, true);
+  const last = (s.history || []).slice(-1)[0];
+  if (last) showAnalysis(last, true);
+}
+v.addEventListener('loadedmetadata', () => resync(true));
+setInterval(() => resync(false), 4000);
+
+$('#listen').onclick = () => {
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if (!v.paused) { v.pause(); }
+  else if (st.feed) {
+    if (!v.src) v.src = q('/babycam/video');
+    v.play().then(() => resync(true)).catch((e) => { $('#caption').textContent = 'Can’t play the room sound: ' + e.message; });
+  }
+  const on = !v.paused || v.readyState === 0 && !!v.src && !v.paused;
+  setTimeout(() => { $('#listen').setAttribute('aria-pressed', String(!v.paused)); $('#listen').textContent = v.paused ? 'Listen' : 'Listening'; }, 300);
+};
+$('#watch').onclick = async () => { const r = await api('/api/babycam/watch', {on: !st.watching}); if (!r.ok) $('#caption').textContent = await r.text(); };
+$('#ask').onclick = () => api('/api/say', {text: 'how is the baby'});
+$('#aiview').onclick = () => latest && inspect(latest);
+$('#aiview').onkeydown = (e) => { if (e.key === 'Enter' && latest) inspect(latest); };
+addEventListener('resize', () => latest && drawBoxes($('#aicv'), latest, 1, '', false));
+
+function connect() {
+  const es = new EventSource('/events?babycam=1&t=' + encodeURIComponent(T));
+  es.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    switch (e.type) {
+      case 'babycam': st.history.push(e.analysis); if (st.history.length > 200) st.history.shift(); showAnalysis(e.analysis, false); break;
+      case 'babycam_alert': st.alerts.push(e.alert); alertNow(e.alert, false); break;
+      case 'babycam_watch':
+        if (e.on && !st.feed) { load(); break; }
+        setWatching(e.on, e.model);
+        logItem('info', Date.now(), 0, e.on ? `Watching with ${e.model}` : 'Stopped watching', null);
+        break;
+      case 'babycam_error': $('#caption').textContent = 'Vision model: ' + e.text; break;
+      case 'say': $('#caption').textContent = e.text; break;
+      case 'heard': $('#caption').textContent = '“' + e.text + '”'; break;
+    }
+  };
+  es.onerror = () => { $('#sub').textContent = 'Reconnecting…'; };
+  es.onopen = () => { if (st.feed) $('#sub').textContent = `Live since ${hm(st.started_ms)} · on this computer only`; };
+}
+fetch('/api/status', {headers: H}).then(r => r.json()).then(s => {
+  document.body.classList.toggle('large', !!s.large_text); document.body.classList.toggle('contrast', !!s.high_contrast);
+}).catch(() => {});
+connect(); load(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

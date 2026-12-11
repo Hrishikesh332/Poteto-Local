@@ -1,0 +1,122 @@
+profile = "auto"
+search_url = "https://duckduckgo.com/?q={q}"
+
+# The one folder Handsfree may read and write files in (receipts in inbox/,
+# filed/, expenses.csv). Empty: <data dir>/workspace. `handsfree demo` sets it up.
+workspace = ""
+
+[server]
+base_url = ""
+api_key_env = "LEMONADE_API_KEY"
+pin_models = true
+
+[models]
+
+[voice]
+input = "push-to-talk"
+# Hold this key in any app, speak, release. right-alt (Right Option on a Mac,
+# also "right-option"), left-alt ("alt"), f13, f14, f15, or "off".
+# macOS may need Input Monitoring for the terminal app; Enter always works.
+talk_key = "right-alt"
+wake_phrase = ""
+language = "auto"
+tts_de = "MOSS-TTS-Local"
+voice_de = ""
+silence_ms = 900
+sensitivity = 1.0
+tts = "auto"
+voice = "af_heart"
+speed = 1.0
+
+[accessibility]
+verbosity = "normal"
+announce_actions = true
+voice_only_confirm = false
+describe_after_actions = false
+large_text = false
+high_contrast = false
+
+[ui]
+toolkit = true
+glow = "auto"
+panel_port = 0
+open_panel_on_start = false
+animations = true          # false: no motion in the glow or the button
+animation_speed = "normal" # slow, normal or fast
+glow_intensity = 100       # glow brightness, 10 to 100 (percent)
+cursor_halo = true         # the halo around the mouse pointer
+
+[policy]
+confidence = 0.85
+max_steps = 8
+
+[policy.tiers]
+
+[apps]
+board = "@pad"
+browser = "Safari"
+calculator = "Calculator"
+calendar = "Calendar"
+canvas = "@pad"
+chrome = "Google Chrome"
+"drawing board" = "@pad"
+"drawing pad" = "@pad"
+edge = "Microsoft Edge"
+email = "Mail"
+"file explorer" = "Finder"
+files = "Finder"
+finder = "Finder"
+mail = "Mail"
+music = "Music"
+notepad = "TextEdit"
+notes = "Notes"
+pad = "@pad"
+paint = "@pad"
+settings = "System Settings"
+"sketch pad" = "@pad"
+sketchpad = "@pad"
+"system settings" = "System Settings"
+terminal = "Terminal"
+"text editor" = "TextEdit"
+"web browser" = "Safari"
+whiteboard = "@pad"
+word = "Microsoft Word"
+
+[[macros]]
+phrases = [
+    "start my day",
+    "good morning",
+]
+
+[[macros.steps]]
+tool = "open_app"
+
+[macros.steps.args]
+name = "calendar"
+
+[[macros.steps]]
+tool = "open_app"
+
+[macros.steps.args]
+name = "mail"
+
+
+[browser]
+# Run Edge/Chrome without a window. Keep off for demos.
+headless = false
+
+[babycam]
+# The camera feed: a video file played as a live stream. Empty:
+# <workspace>/babycam/nursery.mp4. `handsfree babycam --source FILE` sets it.
+source = ""
+camera_name = "Nursery"
+# Vision model in Lemonade. Empty: the profile's vision model.
+model = ""
+# Least time between two looks (ms); the model's speed is the real limit.
+interval_ms = 1000
+# Speak alerts from this level up: high, medium, all or off.
+speak = "high"
+# Seconds before the same alert is raised again.
+cooldown_s = 20
+# How the model writes boxes: auto (by model name), pixels or normalized.
+box_units = "auto"

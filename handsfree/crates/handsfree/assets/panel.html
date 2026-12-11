@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handsfree settings</title>
+<style>
+  :root { --bg: #f7f7f9; --card: #fff; --text: #16181f; --muted: #6a7080; --line: #e7e8ee; --soft: #f0f1f5;
+          --accent: #5b5bd6; --accent-text: #fff; --ok: #15803d; --warn: #b45309; --bad: #b42318;
+          --t0: #e8f6ee; --t1: #eceffd; --t2: #fdf3e3; --t3: #fdeaea; --fs: 14px; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #101218; --card: #171a22; --text: #eceef4; --muted: #99a0b1; --line: #262a35; --soft: #1e2129;
+            --accent: #8b8cf6; --accent-text: #0f1117; --t0: #13301f; --t1: #1d2547; --t2: #3a2b12; --t3: #3d1818; }
+  }
+  body.large { --fs: 18px; }
+  body.contrast { --bg: #000; --card: #000; --text: #fff; --muted: #fff; --line: #fff; --soft: #111; --accent: #ffd400; --accent-text: #000; --t0:#000; --t1:#000; --t2:#000; --t3:#000; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: var(--fs)/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 22px 22px 40px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  header h1 { font-size: 1.35em; margin: 0; font-weight: 650; letter-spacing: -.01em; flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px; border-radius: 999px; background: var(--soft); font-size: .85em; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .st-listening .dot { background: #0ea5e9; } .st-thinking .dot, .st-working .dot { background: #a855f7; }
+  .st-speaking .dot { background: #10b981; } .st-confirm .dot { background: #f59e0b; }
+  nav.tabs { display: flex; gap: 2px; padding: 3px; background: var(--soft); border-radius: 11px; margin-bottom: 16px; overflow-x: auto; }
+  nav.tabs button { flex: 1; border: 0; background: none; padding: 7px 10px; border-radius: 8px; color: var(--muted); white-space: nowrap; }
+  nav.tabs button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); font-weight: 600; }
+  [role="tabpanel"][hidden] { display: none; }
+  .card { background: var(--card); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 0 0 1px var(--line); }
+  h2 { font-size: .8em; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { border: 0; background: var(--soft); padding: 7px 14px; border-radius: 9px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  form.cmd { display: flex; gap: 8px; }
+  form.cmd input { flex: 1; padding: 10px 13px; border-radius: 10px; border: 0; background: var(--soft); }
+  .hint { color: var(--muted); font-size: .88em; margin: 6px 0 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chips button { font-size: .85em; padding: 4px 11px; border-radius: 999px; }
+  #log { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+  #log li { padding: 7px 11px; border-radius: 10px; background: var(--soft); max-width: 90%; }
+  #log li.you { align-self: flex-end; background: var(--t1); }
+  #log li.act { font-size: .85em; color: var(--muted); background: none; padding: 2px 4px; }
+  #log li.err { color: var(--bad); }
+  #log .who { display: none; }
+  table { width: 100%; border-collapse: collapse; font-size: .92em; }
+  td, th { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: .85em; }
+  .tier { display: inline-block; padding: 1px 8px; border-radius: 6px; font-weight: 600; font-size: .85em; border: 0; }
+  .T0 { background: var(--t0); } .T1 { background: var(--t1); } .T2 { background: var(--t2); } .T3 { background: var(--t3); }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  fieldset { border: 0; border-radius: 14px; margin: 0 0 14px; padding: 14px 18px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+  legend { float: left; width: 100%; font-size: .8em; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .field { display: grid; grid-template-columns: 1fr 240px; gap: 4px 14px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); clear: both; }
+  legend + .field { border-top: 0; }
+  @media (max-width: 620px) { .field { grid-template-columns: 1fr; } }
+  .field:has(input[type=checkbox]) { grid-template-columns: 1fr auto; }
+  .field input[type=text], .field input[type=number], .field select { width: 100%; padding: 6px 10px; border-radius: 8px; border: 0; background: var(--soft); }
+  .field input[type=checkbox] { justify-self: end; width: 18px; height: 18px; accent-color: var(--accent); }
+  .field small { grid-column: 1; color: var(--muted); font-size: .85em; margin-top: -4px; }
+  textarea { width: 100%; min-height: 120px; padding: 10px; border-radius: 10px; border: 0; background: var(--soft); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85em; }
+  .bar { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; padding: 12px 0; background: linear-gradient(transparent, var(--bg) 30%); }
+  ul.plain { list-style: none; padding: 0; margin: 0; } ul.plain li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); } ul.plain li span { flex: 1; }
+  dialog { border: none; border-radius: 16px; padding: 22px; max-width: 480px; width: 92vw; background: var(--card); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog .row { display: flex; gap: 10px; margin-top: 14px; } dialog .row button { padding: 10px 22px; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  .sr { position: absolute; left: -9999px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Handsfree</h1>
+  <span id="state" class="pill st-idle" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="state-text">Ready</span></span>
+</header>
+<p class="hint" id="server" style="margin:-8px 0 14px">Connecting…</p>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" aria-selected="true" aria-controls="tab-status" id="t-status">Overview</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-settings" id="t-settings">Settings</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-commands" id="t-commands">Safety</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-memory" id="t-memory">Memory</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-activity" id="t-activity">Activity</button>
+</nav>
+
+<div role="tabpanel" id="tab-status" aria-labelledby="t-status">
+  <div class="card">
+    <form class="cmd" id="cmd-form">
+      <label for="cmd-input" class="sr">Type a command</label>
+      <input id="cmd-input" autocomplete="off" placeholder="Type a command, e.g. open notes and type hello">
+      <button class="primary" type="submit">Run</button>
+    </form>
+    <div class="chips" id="chips" aria-label="Example commands"></div>
+  </div>
+  <div class="card"><h2>Conversation</h2><ol id="log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation and actions"></ol></div>
+  <div class="card"><h2>Models</h2><div id="status-body">Loading…</div></div>
+</div>
+
+<div role="tabpanel" id="tab-settings" aria-labelledby="t-settings" hidden>
+  <form id="settings"></form>
+  <div class="bar"><button class="primary" id="save">Save</button><span id="save-msg" role="status" aria-live="polite"></span></div>
+</div>
+
+<div role="tabpanel" id="tab-commands" aria-labelledby="t-commands" hidden>
+  <div class="card">
+    <p class="hint" style="margin:0 0 10px">Each action has a risk level. <span class="tier T0">T0</span> runs quietly · <span class="tier T1">T1</span> is announced ·
+      <span class="tier T2">T2</span> asks first · <span class="tier T3">T3</span> needs a click or key press. Passwords, card numbers and payment buttons are never automated.</p>
+    <table><thead><tr><th>Action</th><th>What it does</th><th>Level</th></tr></thead><tbody id="tools"></tbody></table>
+  </div>
+  <div class="bar"><button class="primary" id="save-tiers">Save levels</button></div>
+</div>
+
+<div role="tabpanel" id="tab-memory" aria-labelledby="t-memory" hidden>
+  <div class="card">
+    <p class="hint" style="margin:0 0 8px">What you asked me to remember. It stays on this computer. Say “remember …” to add more.</p>
+    <ul id="facts" class="plain"></ul>
+    <p style="margin:12px 0 0"><button id="forget-all">Forget everything</button></p>
+  </div>
+</div>
+
+<div role="tabpanel" id="tab-activity" aria-labelledby="t-activity" hidden>
+  <div class="card">
+    <p id="audit-state" class="hint" style="margin:0 0 8px"></p>
+    <table><thead><tr><th>Time</th><th>Action</th><th>Level</th><th>Result</th></tr></thead><tbody id="audit"></tbody></table>
+  </div>
+</div>
+</div>
+
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <p id="confirm-text" style="font-size:1.1em;margin-top:0"></p>
+  <p class="hint" id="confirm-why"></p>
+  <div class="row"><button class="primary" id="yes">Confirm</button><button id="no">Cancel</button></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const T = new URLSearchParams(location.search).get('t') || '';
+const H = {'Content-Type': 'application/json', 'x-handsfree-token': T};
+const $ = (s) => document.querySelector(s);
+const api = (p, opt = {}) => fetch(p, {...opt, headers: {...H, ...(opt.headers || {})}});
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let status = null, config = null;
+const STATES = {idle:'Ready', listening:'Listening…', thinking:'Thinking…', working:'Working…', speaking:'Speaking…', confirm:'Waiting for you to confirm'};
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600); }
+function setState(s) {
+  $('#state').className = 'pill st-' + s; $('#state-text').textContent = STATES[s] || s;
+}
+function addLog(cls, who, text) {
+  const li = document.createElement('li'); li.className = cls;
+  li.innerHTML = (who ? `<span class="who">${esc(who)}</span>` : '') + esc(text);
+  const log = $('#log'); log.appendChild(li);
+  while (log.children.length > 200) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ----- live events -----
+function connect() {
+  const es = new EventSource('/events?t=' + encodeURIComponent(T));
+  es.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    switch (e.type) {
+      case 'state': setState(e.state); break;
+      case 'heard': addLog('you', 'You:', e.text); break;
+      case 'say': addLog('me', 'Handsfree:', e.text); break;
+      case 'action': addLog('act' + (e.ok ? '' : ' err'), '', `${e.ok ? '✓' : '✗'} ${e.tool} (${e.tier}) — ${e.result}`); break;
+      case 'error': addLog('err', 'Problem:', e.text); break;
+      case 'confirm': showConfirm(e); break;
+      case 'confirm_done': if ($('#confirm').open) $('#confirm').close(); break;
+      case 'config': loadConfig(); break;
+    }
+  };
+  es.onerror = () => { $('#server').textContent = 'Disconnected — is handsfree still running?'; };
+  es.onopen = () => loadStatus();
+}
+function showConfirm(e) {
+  $('#confirm-text').textContent = e.prompt;
+  $('#confirm-why').textContent = e.needs_key ? 'This action may not be reversible or may affect other people, so it needs a click or key press.' : 'You can also say “confirm” or “cancel”.';
+  const d = $('#confirm'); if (!d.open) d.showModal(); $('#yes').focus();
+}
+$('#yes').onclick = () => api('/api/confirm', {method: 'POST', body: JSON.stringify({yes: true})}).then(() => $('#confirm').close());
+$('#no').onclick = () => api('/api/confirm', {method: 'POST', body: JSON.stringify({yes: false})}).then(() => $('#confirm').close());
+$('#confirm').addEventListener('cancel', (ev) => { ev.preventDefault(); $('#no').click(); });
+
+// ----- commands -----
+function run(text) { if (!text.trim()) return; api('/api/say', {method: 'POST', body: JSON.stringify({text})}); }
+$('#cmd-form').onsubmit = (ev) => { ev.preventDefault(); const i = $('#cmd-input'); run(i.value); i.value = ''; };
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && !$('#confirm').open) api('/api/stop', {method: 'POST'});
+});
+
+// ----- tabs -----
+document.querySelectorAll('[role=tab]').forEach(tab => tab.onclick = () => {
+  document.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', t === tab));
+  document.querySelectorAll('[role=tabpanel]').forEach(p => p.hidden = p.id !== tab.getAttribute('aria-controls'));
+  if (tab.id === 't-memory') loadFacts();
+  if (tab.id === 't-activity') loadAudit();
+});
+
+// ----- status -----
+async function loadStatus() {
+  status = await (await api('/api/status')).json();
+  const b = status.backend;
+  $('#server').textContent = b.flavor ? `${b.flavor === 'lemonade' ? 'AMD Lemonade' : 'AI server'} ${b.version || ''} at ${b.server} · profile ${b.profile}` : 'No AI server: simple commands only';
+  document.body.classList.toggle('large', !!status.large_text);
+  document.body.classList.toggle('contrast', !!status.high_contrast);
+  const m = b.models, a = b.available;
+  const row = (job, model, ok) => `<tr><td>${job}</td><td>${model ? esc(model) : '<span class="hint">none</span>'}</td><td>${model ? (ok ? '<span class="ok">ready</span>' : '<span class="bad">missing</span>') : ''}</td></tr>`;
+  $('#status-body').innerHTML = `
+    ${b.flavor ? '' : `<p class="bad">${esc(b.error || 'No AI server')}</p>`}
+    <table><thead><tr><th>Job</th><th>Model</th><th></th></tr></thead><tbody>
+      ${row('Hearing (speech to text)', m.asr, a.asr)}${row('Meaning (embeddings)', m.embed, a.embed)}
+      ${row('Quick decisions (router)', m.decision, a.decision)}${row('Planning', m.planner, a.planner)}
+      ${row('Seeing (vision)', m.vision, a.vision)}${row('Speaking', m.tts, a.tts)}
+    </tbody></table>
+    ${b.loaded.length ? `<p class="hint">Loaded now: ${b.loaded.map(esc).join(', ')}</p>` : ''}
+    ${b.findings.length ? '<ul class="hint">' + b.findings.map(f => `<li class="${f.startsWith('error') ? 'bad' : f.startsWith('warning') ? 'warn' : ''}">${esc(f.replace(/^\w+: /, ''))}</li>`).join('') + '</ul>' : '<p class="hint ok">Model plan follows the NPU rules.</p>'}
+    <p class="hint">${esc(status.os)} · handsfree ${esc(status.version)}${status.dry_run ? ' · <strong>dry run</strong>: nothing is really clicked or typed' : ''}<br>Settings file: ${esc(status.config_path)}</p>`;
+  const chips = $('#chips'); chips.innerHTML = '';
+  status.examples.slice(0, 6).forEach(g => g.phrases.slice(0, 2).forEach(p => {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = p; btn.onclick = () => run(p); chips.appendChild(btn);
+  }));
+  renderTools();
+}
+
+// ----- settings -----
+const FIELDS = [
+  ['General', [
+    ['profile', 'Model profile', 'select', ['auto', 'amd-npu', 'amd-gpu', 'mac-lemonade', 'ollama-dev'], 'auto picks from what the server offers. amd-npu runs speech, search and the router on the Ryzen AI NPU.'],
+    ['server.base_url', 'AI server address', 'text', null, 'Leave empty to find Lemonade (then Ollama) automatically.'],
+    ['server.pin_models', 'Keep speech, search and router models loaded', 'checkbox'],
+  ]],
+  ['Models (empty = profile default, "off" = don\'t use)', [
+    ['models.asr', 'Speech to text', 'text'], ['models.embed', 'Embeddings', 'text'], ['models.decision', 'Router (decision model)', 'text'],
+    ['models.planner', 'Planner', 'text'], ['models.vision', 'Vision', 'text'], ['models.tts', 'Text to speech', 'text'],
+  ]],
+  ['Listening', [
+    ['voice.input', 'How I listen', 'select', ['push-to-talk', 'continuous', 'text'], 'Continuous suits people who can\'t press keys.'],
+    ['voice.wake_phrase', 'Wake phrase (continuous mode)', 'text', null, 'e.g. "computer". Empty: every sentence is a command.'],
+    ['voice.language', 'Language', 'text', null, 'e.g. en, hi, es. Empty: detect automatically.'],
+    ['voice.silence_ms', 'Pause that ends a command (ms)', 'number', null, 'Raise this if you speak slowly or need time to think.'],
+    ['voice.sensitivity', 'Microphone sensitivity', 'number', null, 'Higher hears quieter voices. 1 is normal.'],
+  ]],
+  ['Speaking', [
+    ['voice.tts', 'Voice', 'select', ['auto', 'lemonade', 'system', 'off']],
+    ['voice.voice', 'Voice name', 'text', null, 'Kokoro voices such as af_heart, af_sky, am_adam.'],
+    ['voice.speed', 'Speaking speed', 'number', null, '0.5 (slow) to 2 (fast).'],
+    ['accessibility.verbosity', 'How much I say', 'select', ['brief', 'normal', 'detailed']],
+    ['accessibility.announce_actions', 'Say what each action did', 'checkbox'],
+  ]],
+  ['Accessibility', [
+    ['accessibility.voice_only_confirm', 'Allow voice alone to confirm the riskiest actions', 'checkbox', null, 'Turn on if you can\'t use a keyboard or mouse.'],
+    ['accessibility.describe_after_actions', 'Tell me where I am after each action', 'checkbox'],
+    ['accessibility.large_text', 'Large text', 'checkbox'], ['accessibility.high_contrast', 'High contrast', 'checkbox'],
+  ]],
+  ['On screen (applies next start)', [
+    ['ui.toolkit', 'Floating button', 'checkbox', null, 'The small button in the corner of the screen. Off: use the keyboard or voice only.'],
+    ['ui.glow', 'Screen-edge glow', 'select', ['auto', 'off'], 'Shows when I am listening, thinking or acting.'],
+    ['ui.open_panel_on_start', 'Open this page at start', 'checkbox'],
+  ]],
+  ['Animation (applies right away)', [
+    ['ui.animations', 'Animations', 'checkbox', null, 'Off keeps the colours but stops the motion in the glow and the button. Your system\'s Reduce motion setting does the same.'],
+    ['ui.animation_speed', 'Animation speed', 'select', ['slow', 'normal', 'fast'], 'How fast the glow and the button\'s ring move.'],
+    ['ui.glow_intensity', 'Glow brightness (%)', 'number', null, '10 (faint) to 100 (full).'],
+    ['ui.cursor_halo', 'Halo around the mouse pointer', 'checkbox', null, 'The ring and trailing dot that follow the pointer while the glow is on.'],
+  ]],
+  ['Behaviour', [
+    ['policy.confidence', 'Router confidence needed', 'number', null, '0 to 1. Higher sends more requests to the planner.'],
+    ['policy.max_steps', 'Most steps per request', 'number'],
+    ['search_url', 'Search page ({q} = query)', 'text'],
+  ]],
+];
+const get = (o, p) => p.split('.').reduce((x, k) => x?.[k], o);
+const set = (o, p, v) => { const ks = p.split('.'); const last = ks.pop(); ks.reduce((x, k) => x[k] ??= {}, o)[last] = v; };
+async function loadConfig() {
+  config = await (await api('/api/config')).json();
+  const f = $('#settings'); f.innerHTML = '';
+  FIELDS.forEach(([title, fields]) => {
+    const fs = document.createElement('fieldset'); fs.innerHTML = `<legend>${esc(title)}</legend>`;
+    fields.forEach(([path, label, type, opts, help]) => {
+      const id = 'f-' + path.replace(/\./g, '-'); const v = get(config, path);
+      let input;
+      if (type === 'select') input = `<select id="${id}" data-path="${path}">${opts.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+      else if (type === 'checkbox') input = `<input type="checkbox" id="${id}" data-path="${path}" ${v ? 'checked' : ''}>`;
+      else input = `<input type="${type}" step="any" id="${id}" data-path="${path}" value="${esc(v ?? '')}">`;
+      fs.insertAdjacentHTML('beforeend', `<div class="field"><label for="${id}">${esc(label)}</label>${input}${help ? `<small>${esc(help)}</small>` : ''}</div>`);
+    });
+    f.appendChild(fs);
+  });
+  const aliases = Object.entries(config.apps).map(([k, v]) => `${k} = ${v}`).join('\n');
+  f.insertAdjacentHTML('beforeend', `<fieldset><legend>App names</legend><p class="hint" style="clear:both">One per line: what you say = the app to open. @pad is the drawing pad.</p>
+    <label for="f-apps" style="position:absolute;left:-999px">App names</label><textarea id="f-apps">${esc(aliases)}</textarea></fieldset>
+    <fieldset><legend>Your voice shortcuts</legend><p class="hint" style="clear:both">Say a phrase, run steps. JSON list of {"phrases": [...], "steps": [{"tool": ..., "args": {...}}]}.</p>
+    <label for="f-macros" style="position:absolute;left:-999px">Macros</label><textarea id="f-macros">${esc(JSON.stringify(config.macros, null, 2))}</textarea></fieldset>`);
+}
+function readSettings() {
+  const c = structuredClone(config);
+  document.querySelectorAll('#settings [data-path]').forEach(el => {
+    const p = el.dataset.path; let v = el.type === 'checkbox' ? el.checked : el.value;
+    if (el.type === 'number') v = Number(v);
+    if (p === 'ui.glow_intensity') v = Math.min(100, Math.max(10, Math.round(v) || 100));
+    if (p.startsWith('models.')) v = v.trim() === '' ? null : v.trim();
+    set(c, p, v);
+  });
+  c.apps = {};
+  $('#f-apps').value.split('\n').forEach(l => { const i = l.indexOf('='); if (i > 0) c.apps[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim(); });
+  c.macros = JSON.parse($('#f-macros').value || '[]');
+  return c;
+}
+async function saveConfig(c) {
+  const r = await api('/api/config', {method: 'POST', body: JSON.stringify(c)});
+  if (!r.ok) { $('#save-msg').textContent = 'Not saved: ' + await r.text(); return; }
+  const j = await r.json();
+  $('#save-msg').textContent = j.restart ? 'Saved. Restart handsfree to use the new server or models.' : 'Saved.';
+  toast($('#save-msg').textContent); loadStatus();
+}
+$('#save').onclick = (ev) => { ev.preventDefault(); try { saveConfig(readSettings()); } catch (e) { $('#save-msg').textContent = 'Check the macros box: ' + e.message; } };
+
+// ----- tools & tiers -----
+function renderTools() {
+  if (!status) return;
+  $('#tools').innerHTML = status.tools.map(t => `<tr><td><strong>${esc(t.name)}</strong></td><td>${esc(t.description)}<br><span class="hint">“${esc((t.examples || [])[0] || '')}”</span></td>
+    <td><label class="visually-hidden" style="position:absolute;left:-999px" for="tier-${t.name}">Tier for ${esc(t.name)}</label>
+    <select id="tier-${t.name}" data-tool="${t.name}" class="tier ${t.tier}">${['T0','T1','T2','T3'].map(x => `<option ${x === t.tier ? 'selected' : ''}>${x}</option>`).join('')}</select></td></tr>`).join('');
+}
+$('#save-tiers').onclick = () => {
+  const c = structuredClone(config); c.policy.tiers = {};
+  document.querySelectorAll('#tools select').forEach(s => {
+    const def = status.tools.find(t => t.name === s.dataset.tool).tier;
+    if (s.value !== def || config.policy.tiers[s.dataset.tool]) c.policy.tiers[s.dataset.tool] = s.value;
+  });
+  saveConfig(c);
+};
+
+// ----- memory & activity -----
+async function loadFacts() {
+  const facts = await (await api('/api/facts')).json();
+  $('#facts').innerHTML = facts.length ? facts.map(f => `<li><span>${esc(f.text)}</span><button data-id="${f.id}" aria-label="Forget: ${esc(f.text)}">Forget</button></li>`).join('') : '<li class="hint">Nothing saved yet.</li>';
+  document.querySelectorAll('#facts button').forEach(b => b.onclick = async () => { await api('/api/facts/' + b.dataset.id, {method: 'DELETE'}); loadFacts(); });
+}
+$('#forget-all').onclick = async () => { if (confirm('Forget everything I remembered?')) { await api('/api/facts/all', {method: 'DELETE'}); loadFacts(); } };
+async function loadAudit() {
+  const a = await (await api('/api/audit')).json();
+  $('#audit-state').innerHTML = a.problem ? `<span class="bad">${esc(a.problem)}</span>` : `<span class="ok">Activity log intact (${a.verified} entries, each linked to the one before).</span>`;
+  $('#audit').innerHTML = a.entries.map(e => `<tr><td>${esc(e.ts.replace('T', ' ').slice(0, 19))}</td><td>${esc(e.tool)}<br><span class="hint">${esc(e.args)}</span></td><td><span class="tier ${e.tier}">${esc(e.tier)}</span> ${esc(e.decision)}</td><td>${esc(e.result)}</td></tr>`).join('');
+}
+
+connect(); loadConfig();
+</script>
+</body>
+</html>
