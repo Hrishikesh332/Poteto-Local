@@ -130,7 +130,7 @@ fn rules() -> &'static Rules {
             pick: r(format!(r"{who}(?:pick up|lift up|lift|pick) (?:the |my )?(?P<o>{obj})(?: up)?(?: (?:from|off) the (?:{place}|floor))?")),
             put: r(format!(r"{who}(?:put|place|set|drop|leave|move)(?: down)? (?:(?:the |my )?(?P<o>{obj})|it|that|this|them)(?: down| back)? (?:on|in|into|onto|on top of|in the|back on|back in|by) (?:the |my )?(?P<p>{place})")),
             go: r(format!(r"(?:send|move|drive|take) (?P<r>{robot}) (?:to|into|back to|over to) (?:the |its )?(?P<p>{room}|{place}|home|dock|base|charger)|(?P<r2>{robot})[, ]+(?:go|come|drive) (?:to|back to|into|over to) (?:the |your )?(?P<p2>{room}|{place}|home|dock|base|charger)")),
-            vacuum: r(format!(r"(?:vacuum|hoover|clean)(?: up)? (?:the |my )?(?P<room>{room})(?: floor)?|(?:send|start|run|turn on) (?:the )?(?:robot )?(?:vacuum|hoover)(?: (?:in|on) the (?P<room2>{room}))?|(?:vacuum|hoover) (?:the floors?|the house|everywhere)")),
+            vacuum: r(format!(r"(?:vacuum|hoover|clean)(?: up)? (?:the |my )?(?P<room>{room})(?: floor)?|(?:send|start|run|turn on) (?:the )?(?:robot )?(?:vacuum|hoover)(?: (?:to|and) (?:clean|vacuum|hoover)(?: up)?)?(?: (?:(?:in|on|to) )?the (?P<room2>{room}))?|(?:vacuum|hoover) (?:the floors?|the house|everywhere)")),
             find: r(format!(r"where(?:'s| is| are| did i (?:put|leave)| have i (?:put|left)) (?:the |my )?(?P<o>{obj})")),
             look: r(format!(r"what (?:can|does) (?P<r>{robot}) see|look around(?: (?P<r2>{robot}))?")),
             stop: r(r"(?:stop|halt|freeze|pause) (?:the |all (?:the )?|both )?(?P<r>robots?|stretch|helper(?: robot)?|vacuum|robot vacuum|hoover)".to_string()),
@@ -372,6 +372,8 @@ mod tests {
         assert_eq!(one("stop the vacuum"), ("robot_stop", json!({"robot": "vacuum"})));
         assert_eq!(one("what can stretch see"), ("robot_look", json!({"robot": "stretch"})));
         assert_eq!(one("show me the robots").0, "robot_open_view");
+        assert_eq!(one("send the vacuum to clean the kitchen"), ("vacuum_clean", json!({"room": "kitchen"})));
+        assert_eq!(one("send the vacuum to the bedroom"), ("vacuum_clean", json!({"room": "bedroom"})));
         assert_eq!(one("show me the kitchen"), ("robot_open_view", json!({"camera": "kitchen"})));
         assert_eq!(one("open the home portal"), ("robot_open_view", json!({"camera": "overview"})));
         assert_eq!(one("switch to stretch's camera"), ("robot_open_view", json!({"camera": "stretch_follow"})));
