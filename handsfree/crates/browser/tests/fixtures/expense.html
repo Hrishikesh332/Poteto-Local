@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Expense report</title>
+<style>
+  body { font-family: sans-serif; margin: 2rem; }
+  label { display: block; margin: .5rem 0; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>New expense</h1>
+<form id="expense">
+  <label for="amount">Amount (USD)</label>
+  <input id="amount" name="amount" type="number" step="0.01" required>
+
+  <label>Description <input id="desc" name="desc" type="text" placeholder="What was it for?"></label>
+
+  <label for="category">Category</label>
+  <select id="category" name="category">
+    <option value="">Choose...</option>
+    <option value="meals">Meals</option>
+    <option value="travel">Travel</option>
+    <option value="office">Office supplies</option>
+  </select>
+
+  <label><input id="billable" name="billable" type="checkbox"> Billable to client</label>
+
+  <input type="hidden" name="csrf" value="x">
+  <button type="button" class="hidden">Invisible button</button>
+  <button type="button" disabled>Delete draft</button>
+  <button id="submit" type="submit">Save expense</button>
+</form>
+<p id="status" role="status"></p>
+<p><a href="#help">Help with expenses</a></p>
+<script>
+  // Track that framework-style listeners see input/change events.
+  window.events = { input: 0, change: 0 };
+  document.addEventListener('input', () => window.events.input++, true);
+  document.addEventListener('change', () => window.events.change++, true);
+  document.getElementById('expense').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const msg = 'Expense saved: ' + f.amount.value + ' USD, ' + f.desc.value + ', ' +
+      f.category.options[f.category.selectedIndex].text + ', billable=' + f.billable.checked +
+      ', events=' + window.events.input + '/' + window.events.change;
+    document.getElementById('status').textContent = msg;
+  });
+</script>
+</body>
+</html>
